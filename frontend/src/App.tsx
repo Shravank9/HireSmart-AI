@@ -438,13 +438,21 @@ export function App() {
       status: 'ACTIVE'
     };
 
-    if (savedRoleStr) {
-      effectiveUser.role = savedRoleStr as any;
+    // SuperAdmin bypass
+    if (effectiveUser.email === 'hiresmartai22@gmail.com') {
+      effectiveUser.role = 'ADMIN';
       loginUser(`google-token-${Date.now()}`, effectiveUser);
-    } else if (backendUser && (backendUser.role === 'CANDIDATE' || backendUser.role === 'RECRUITER' || backendUser.role === 'ADMIN')) {
-      loginUser(`google-token-${Date.now()}`, backendUser);
+      setAuthLoading(false);
+      return;
+    }
+
+    // Check if user has an existing confirmed role from previous session
+    const existingRole = localStorage.getItem(`hiresmart_role_${effectiveUser.email}`);
+    if (existingRole === 'RECRUITER' || existingRole === 'CANDIDATE' || existingRole === 'ADMIN') {
+      effectiveUser.role = existingRole as any;
+      loginUser(`google-token-${Date.now()}`, effectiveUser);
     } else {
-      // First-time Google user: Show "What are you looking for?" role selection!
+      // First-time Google user: Always show "What are you looking for?" role selection tab!
       setPendingUser(effectiveUser);
       setIsSelectingRole(true);
       setOnboardingStep('role');
@@ -543,12 +551,6 @@ export function App() {
         return;
       }
 
-      if (authRole === 'RECRUITER' && !companyName.trim()) {
-        setAuthError('Please enter your Company / Organization name.');
-        setAuthLoading(false);
-        return;
-      }
-
       const fullE164Phone = formatE164(phoneCountryCode, phone);
 
       const payload = {
@@ -558,8 +560,7 @@ export function App() {
         lastName: lastName.trim(),
         fullName: `${firstName.trim()} ${lastName.trim()}`.trim() || 'New User',
         phone: fullE164Phone,
-        role: authRole,
-        companyName: authRole === 'RECRUITER' ? companyName.trim() : undefined
+        role: 'CANDIDATE'
       };
 
       setPendingUser(payload);
@@ -703,12 +704,22 @@ export function App() {
       setIsOtpStep(false);
       setPendingUser(verifiedUser);
 
-      if (verifiedUser.role === 'RECRUITER') {
-        setIsSelectingRole(true);
-        setOnboardingStep('recruiter_company');
+      // SuperAdmin bypass
+      if (verifiedUser.email === 'hiresmartai22@gmail.com') {
+        verifiedUser.role = 'ADMIN';
+        loginUser(backendUser?.token || `reg-token-${Date.now()}`, verifiedUser);
+        return;
+      }
+
+      // Check if user has an existing confirmed role from previous session
+      const existingRole = localStorage.getItem(`hiresmart_role_${verifiedUser.email}`);
+      if (existingRole === 'RECRUITER' || existingRole === 'CANDIDATE' || existingRole === 'ADMIN') {
+        verifiedUser.role = existingRole as any;
+        loginUser(backendUser?.token || `reg-token-${Date.now()}`, verifiedUser);
       } else {
+        // ALWAYS show "What are you looking for?" role selection tab (Job Seeker vs Recruiter)
         setIsSelectingRole(true);
-        setOnboardingStep('seeker_education');
+        setOnboardingStep('role');
       }
       showToast('Profile and contact details verified successfully!');
     }
@@ -716,8 +727,16 @@ export function App() {
   };
 
   // Role Selection Handlers
-  const handleSelectRole = (chosenRole: 'CANDIDATE' | 'RECRUITER') => {
+  const handleSelectRole = async (chosenRole: 'CANDIDATE' | 'RECRUITER') => {
     setAuthRole(chosenRole);
+    if (pendingUser) {
+      pendingUser.role = chosenRole;
+      try {
+        await api.chooseRole({ email: pendingUser.email, role: chosenRole });
+      } catch (err) {
+        console.warn('Backend chooseRole note:', err);
+      }
+    }
     if (chosenRole === 'CANDIDATE') {
       setOnboardingStep('seeker_education');
     } else {
@@ -725,7 +744,7 @@ export function App() {
     }
   };
 
-  const handleFinishSeekerOnboarding = (e: React.FormEvent) => {
+  const handleFinishSeekerOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
     const finalInstitution = selectedCollegeOption === 'Other (Not in list)' || selectedCollegeOption === 'Other'
       ? (customCollege.trim() || 'Other Institute')
@@ -751,6 +770,19 @@ export function App() {
     };
 
     try {
+      await api.chooseRole({
+        email: completedUser.email,
+        role: 'CANDIDATE',
+        college: finalInstitution,
+        degree: finalDegree,
+        graduationYear,
+        cgpa
+      });
+    } catch (err) {
+      console.warn('Backend chooseRole candidate sync note:', err);
+    }
+
+    try {
       localStorage.setItem(`hiresmart_role_${completedUser.email}`, 'CANDIDATE');
       localStorage.setItem(`hiresmart_user_${completedUser.email}`, JSON.stringify(completedUser));
     } catch { }
@@ -759,7 +791,7 @@ export function App() {
     loginUser(`token-${Date.now()}`, completedUser);
   };
 
-  const handleFinishRecruiterOnboarding = (e: React.FormEvent) => {
+  const handleFinishRecruiterOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
     const completedUser: User = {
       ...(pendingUser || {
@@ -773,6 +805,16 @@ export function App() {
       companyName: companyName.trim() || 'Hiring Organization',
       companyWebsite: companyWebsite.trim()
     };
+
+    try {
+      await api.chooseRole({
+        email: completedUser.email,
+        role: 'RECRUITER',
+        companyName: completedUser.companyName
+      });
+    } catch (err) {
+      console.warn('Backend chooseRole recruiter sync note:', err);
+    }
 
     try {
       localStorage.setItem(`hiresmart_role_${completedUser.email}`, 'RECRUITER');
@@ -1714,79 +1756,6 @@ export function App() {
                       {/* REGISTRATION FIELDS */}
                       {isRegisterMode && (
                         <>
-                          {/* Role Selector: Job Seeker vs Recruiter */}
-                          <div className="mb-4">
-                            <label className="block font-bold text-slate-700 mb-2 text-xs uppercase tracking-wider">
-                              Choose Account Type *
-                            </label>
-                            <div className="grid grid-cols-2 gap-3 mb-2">
-                              <button
-                                type="button"
-                                onClick={() => { setAuthRole('CANDIDATE'); setAuthError(''); }}
-                                className={`p-3.5 rounded-2xl border text-left transition-all ${
-                                  authRole === 'CANDIDATE'
-                                    ? 'bg-blue-50/90 border-blue-600 ring-2 ring-blue-500/20 shadow-sm'
-                                    : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                                }`}
-                              >
-                                <div className="flex items-center gap-2 mb-1">
-                                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                                    authRole === 'CANDIDATE' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'
-                                  }`}>
-                                    <UserIcon className="w-4 h-4" />
-                                  </div>
-                                  <span className={`text-xs font-bold ${authRole === 'CANDIDATE' ? 'text-blue-900' : 'text-slate-800'}`}>
-                                    Job Seeker
-                                  </span>
-                                </div>
-                                <p className="text-[10px] text-slate-500 leading-tight">
-                                  Apply for jobs, practice AI mock interviews & get resume scores.
-                                </p>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => { setAuthRole('RECRUITER'); setAuthError(''); }}
-                                className={`p-3.5 rounded-2xl border text-left transition-all ${
-                                  authRole === 'RECRUITER'
-                                    ? 'bg-blue-50/90 border-blue-600 ring-2 ring-blue-500/20 shadow-sm'
-                                    : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                                }`}
-                              >
-                                <div className="flex items-center gap-2 mb-1">
-                                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                                    authRole === 'RECRUITER' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'
-                                  }`}>
-                                    <Briefcase className="w-4 h-4" />
-                                  </div>
-                                  <span className={`text-xs font-bold ${authRole === 'RECRUITER' ? 'text-blue-900' : 'text-slate-800'}`}>
-                                    Job Recruiter
-                                  </span>
-                                </div>
-                                <p className="text-[10px] text-slate-500 leading-tight">
-                                  Post jobs, review candidate resumes & schedule interviews.
-                                </p>
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Recruiter Company Name Field */}
-                          {authRole === 'RECRUITER' && (
-                            <div>
-                              <label className="block font-semibold text-slate-700 mb-1 text-sm">
-                                Company / Organization Name *
-                              </label>
-                              <input
-                                type="text"
-                                required
-                                placeholder="e.g. TechCorp Innovations, Acme Corp"
-                                value={companyName}
-                                onChange={(e) => setCompanyName(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium"
-                              />
-                            </div>
-                          )}
-
                           <div className="grid grid-cols-2 gap-3">
                             <div>
                               <label className="block font-semibold text-slate-700 mb-1 text-sm">First Name *</label>

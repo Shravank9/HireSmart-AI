@@ -17,10 +17,24 @@
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: #c4b5fd;
-  border-radius: 9999px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #7C3AED;
+}
+
+/* Dark theme scrollbar for dark sidebar - dark track matching #111827, subtle thumb */
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+.sidebar-scrollbar::-webkit-scrollbar-track {
+  background: #111827;
+}
+.sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background: #374151;
+  border-radius: 9999px;
+}
+.sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #4B5563;
 }
 
 /* Custom Slide-right animation for mobile navigation drawer */
@@ -74,17 +88,9 @@
   }
 }
 
-/* 3. Tablets & iPads (769px - 1024px) */
-@media screen and (min-width: 769px) and (max-width: 1024px) {
-  aside {
-    width: 14rem !important;
-  }
-}
-
-/* 4. High-DPI screens */
+/* 3. High-DPI screens */
 @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
   body {
     -webkit-font-smoothing: subpixel-antialiased;
   }
 }
-

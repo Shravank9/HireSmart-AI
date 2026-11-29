@@ -50,7 +50,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const navContent = (
-    <div className="flex flex-col justify-between min-h-full h-full">
+    <div className="flex flex-col justify-between min-h-full h-full bg-[#111827]">
       <div>
         {/* Brand Logo matching Blueprint Screens 4-12 */}
         <div 
@@ -372,7 +372,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       {/* 1. DESKTOP PERMANENT SIDEBAR: Fixed 100% full-height on desktop, never scrolls away */}
-      <aside className="hidden md:flex fixed inset-y-0 left-0 w-64 bg-[#111827] text-slate-300 border-r border-gray-800 flex-col justify-between overflow-y-auto custom-scrollbar select-none z-30">
+      <aside className="hidden md:flex fixed inset-y-0 left-0 w-64 bg-[#111827] text-slate-300 border-r border-gray-800 flex-col justify-between overflow-y-auto sidebar-scrollbar select-none z-30 h-screen min-h-screen">
         {navContent}
       </aside>
 
@@ -387,7 +387,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
 
           {/* Off-canvas Slide-out Drawer */}
-          <aside className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-[#111827] text-slate-300 shadow-2xl flex flex-col justify-between overflow-y-auto custom-scrollbar z-50 animate-slide-right select-none">
+          <aside className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-[#111827] text-slate-300 shadow-2xl flex flex-col justify-between overflow-y-auto sidebar-scrollbar z-50 animate-slide-right select-none">
             {navContent}
           </aside>
         </div>
