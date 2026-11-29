@@ -153,8 +153,8 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
               onClick={() => setSelectedSkill(sk)}
               className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-all ${
                 selectedSkill === sk
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                  : 'bg-slate-100 text-slate-700 hover:bg-purple-50 hover:text-[#4338CA]'
               }`}
             >
               {sk}
@@ -422,15 +422,15 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
                 type="button"
                 onClick={handleApplyClick}
                 disabled={(!attachedFile && resumes.length === 0) || hasApplied}
-                className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-sm transition-colors disabled:opacity-50 flex items-center gap-2"
+                className="px-6 py-2.5 bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm rounded-xl shadow-md shadow-[#4338CA]/25 transition-all disabled:opacity-50 flex items-center gap-2"
               >
                 {hasApplied ? (
                   <>
-                    <CheckCircle2 className="w-4 h-4 text-white" /> Application Submitted!
+                    <CheckCircle2 className="w-4 h-4 text-emerald-300" /> Application Submitted!
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-4 h-4" /> Submit Application with Verified Resume
+                    <Sparkles className="w-4 h-4 text-[#EC4899]" /> Submit Application with Verified Resume
                   </>
                 )}
               </button>

@@ -249,28 +249,28 @@ export const AiMockInterview: React.FC = () => {
                 <div className="w-36 h-20 border-4 border-slate-800 rounded-t-full absolute -top-8 left-1/2 -translate-x-1/2 z-0"></div>
                 
                 {/* Headphone Ear Cups */}
-                <div className="w-6 h-12 rounded-xl bg-blue-600 border-2 border-slate-900 absolute -left-4 top-2 z-20 shadow-md"></div>
-                <div className="w-6 h-12 rounded-xl bg-blue-600 border-2 border-slate-900 absolute -right-4 top-2 z-20 shadow-md"></div>
+                <div className="w-6 h-12 rounded-xl bg-[#7C3AED] border-2 border-slate-900 absolute -left-4 top-2 z-20 shadow-md"></div>
+                <div className="w-6 h-12 rounded-xl bg-[#7C3AED] border-2 border-slate-900 absolute -right-4 top-2 z-20 shadow-md"></div>
 
                 {/* Robot Head */}
                 <div className="w-32 h-28 rounded-3xl bg-white border-2 border-slate-300 shadow-xl relative z-10 flex flex-col items-center justify-center p-3">
                   {/* Visor Screen */}
-                  <div className="w-24 h-14 rounded-2xl bg-[#0f172a] border border-blue-400 flex items-center justify-center gap-4 shadow-inner">
-                    <div className="w-4 h-4 rounded-full bg-cyan-400 shadow-lg shadow-cyan-400 animate-pulse"></div>
-                    <div className="w-4 h-4 rounded-full bg-cyan-400 shadow-lg shadow-cyan-400 animate-pulse"></div>
+                  <div className="w-24 h-14 rounded-2xl bg-[#111827] border border-purple-400 flex items-center justify-center gap-4 shadow-inner">
+                    <div className="w-4 h-4 rounded-full bg-[#EC4899] shadow-lg shadow-[#EC4899] animate-pulse"></div>
+                    <div className="w-4 h-4 rounded-full bg-[#7C3AED] shadow-lg shadow-[#7C3AED] animate-pulse"></div>
                   </div>
                   {/* Smiling Mouth */}
                   <div className="w-8 h-1.5 rounded-full bg-slate-300 mt-2"></div>
                 </div>
 
                 {/* Body / Collar */}
-                <div className="w-20 h-8 rounded-t-2xl bg-blue-600 mx-auto -mt-1 shadow-md flex items-center justify-center">
-                  <Sparkles className="w-3.5 h-3.5 text-white" />
+                <div className="w-20 h-8 rounded-t-2xl bg-[#4338CA] mx-auto -mt-1 shadow-md flex items-center justify-center">
+                  <Sparkles className="w-3.5 h-3.5 text-[#EC4899]" />
                 </div>
               </div>
 
               <div className="mt-4 text-center">
-                <span className="px-3 py-1 rounded-full bg-white text-blue-600 font-bold text-xs shadow-sm border border-blue-200">
+                <span className="px-3 py-1 rounded-full bg-white text-[#4338CA] font-bold text-xs shadow-sm border border-purple-200">
                   AI Interviewer Assistant
                 </span>
               </div>
@@ -279,17 +279,17 @@ export const AiMockInterview: React.FC = () => {
             {/* Right Column: Title, Tips & Start CTA */}
             <div className="space-y-5">
               <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111827] tracking-tight">
                   AI Mock Interview
                 </h1>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-[#7C3AED] font-semibold mt-1">
                   Practice with AI and improve your interview skills.
                 </p>
               </div>
 
               {/* Interview Tips Card */}
-              <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200/80 space-y-3">
-                <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+              <div className="bg-[#F5F3FF] rounded-2xl p-5 border border-purple-100 space-y-3">
+                <h3 className="text-xs font-bold text-[#4338CA] uppercase tracking-wider">
                   Interview Tips
                 </h3>
                 <ul className="space-y-2.5 text-xs font-semibold text-slate-700">
@@ -323,7 +323,7 @@ export const AiMockInterview: React.FC = () => {
 
               <button
                 onClick={startCamera}
-                className="w-full py-3.5 px-6 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2"
+                className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm shadow-md shadow-[#4338CA]/25 transition-all flex items-center justify-center gap-2"
               >
                 <span>Start Interview</span>
                 <ChevronRight className="w-4 h-4" />

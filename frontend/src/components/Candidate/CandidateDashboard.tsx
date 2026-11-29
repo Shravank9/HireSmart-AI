@@ -48,7 +48,7 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
     <div className="space-y-7 animate-fade-in max-w-6xl mx-auto">
       
       {/* Blueprint Screen 4: Welcome Banner Card */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 p-6 sm:p-8 text-white shadow-lg shadow-blue-500/10 flex flex-col sm:flex-row items-center justify-between gap-6">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#4338CA] via-[#7C3AED] to-[#4338CA] p-6 sm:p-8 text-white shadow-xl shadow-[#4338CA]/20 flex flex-col sm:flex-row items-center justify-between gap-6">
         <div className="relative z-10 max-w-lg space-y-2">
           <span className="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-[11px] font-bold tracking-wide uppercase">
             Candidate Workspace
@@ -56,13 +56,13 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Welcome back, {firstName}! ✨
           </h1>
-          <p className="text-sm text-blue-100 leading-relaxed">
+          <p className="text-sm text-purple-100 leading-relaxed">
             Keep going! Your dream job is closer than you think. Explore verified openings with automated AI matching.
           </p>
           <div className="pt-2">
             <button
               onClick={onBrowseJobs}
-              className="px-5 py-2.5 rounded-xl bg-white text-blue-700 hover:bg-blue-50 font-bold text-xs shadow-md transition-all flex items-center gap-2"
+              className="px-5 py-2.5 rounded-xl bg-white text-[#4338CA] hover:bg-purple-50 font-bold text-xs shadow-md transition-all flex items-center gap-2"
             >
               <span>Explore Jobs</span>
               <ArrowRight className="w-4 h-4" />
@@ -72,15 +72,15 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
 
         {/* 3D Illustration Mascot Avatar (Screen 4 Style) */}
         <div className="relative z-10 w-28 h-28 sm:w-36 sm:h-36 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex flex-col items-center justify-center p-3 shadow-inner">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white text-blue-600 flex items-center justify-center font-black text-2xl shadow-lg">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white text-[#4338CA] flex items-center justify-center font-black text-2xl shadow-lg">
             💻
           </div>
           <span className="text-[11px] font-bold text-white mt-2">Active Seeker</span>
         </div>
 
         {/* Decorative Background Circles */}
-        <div className="absolute -right-10 -bottom-10 w-60 h-60 rounded-full bg-white/10 blur-2xl pointer-events-none" />
-        <div className="absolute -left-10 -top-10 w-60 h-60 rounded-full bg-blue-500/20 blur-2xl pointer-events-none" />
+        <div className="absolute -right-10 -bottom-10 w-60 h-60 rounded-full bg-[#EC4899]/20 blur-2xl pointer-events-none" />
+        <div className="absolute -left-10 -top-10 w-60 h-60 rounded-full bg-[#7C3AED]/30 blur-2xl pointer-events-none" />
       </div>
 
       {/* Blueprint Screen 4: 4 Stat Cards Row */}

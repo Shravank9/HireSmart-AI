@@ -31,8 +31,8 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
           onClick={() => setActiveSubTab('profile')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
             activeSubTab === 'profile'
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              ? 'bg-[#4338CA] text-white shadow-md shadow-[#4338CA]/25'
+              : 'text-slate-600 hover:text-[#4338CA] hover:bg-[#F5F3FF]'
           }`}
         >
           <UserIcon className="w-4 h-4" />
@@ -43,8 +43,8 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
           onClick={() => setActiveSubTab('settings')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
             activeSubTab === 'settings'
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              ? 'bg-[#4338CA] text-white shadow-md shadow-[#4338CA]/25'
+              : 'text-slate-600 hover:text-[#4338CA] hover:bg-[#F5F3FF]'
           }`}
         >
           <Settings className="w-4 h-4" />
@@ -55,8 +55,8 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
           onClick={() => setActiveSubTab('security')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
             activeSubTab === 'security'
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              ? 'bg-[#4338CA] text-white shadow-md shadow-[#4338CA]/25'
+              : 'text-slate-600 hover:text-[#4338CA] hover:bg-[#F5F3FF]'
           }`}
         >
           <Shield className="w-4 h-4" />

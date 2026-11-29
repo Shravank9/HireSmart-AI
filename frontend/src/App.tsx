@@ -710,7 +710,7 @@ export function App() {
   // ============================================================
   if (currentUser) {
     return (
-      <div className="min-h-screen flex bg-[#f8fafc] text-slate-900">
+      <div className="min-h-screen flex bg-[#F5F3FF] text-[#111827]">
         {/* Left Fixed Sidebar matching user reference UI */}
         <Sidebar
           user={currentUser}
@@ -935,8 +935,8 @@ export function App() {
         />
 
         {toast && (
-          <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-blue-600 text-white font-bold text-xs shadow-xl animate-slide-up border border-blue-400">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#4338CA] text-white font-bold text-xs shadow-xl animate-slide-up border border-purple-400">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#EC4899]" />
             <span>{toast.message}</span>
           </div>
         )}
@@ -948,7 +948,7 @@ export function App() {
   // 2. UNAUTHENTICATED: LOGIN & REGISTRATION PORTAL
   // ============================================================
   return (
-    <div className="min-h-screen flex flex-col bg-[#f0f2f5] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#F5F3FF] text-[#111827]">
       
       {/* Top Navbar */}
       <Navbar
@@ -1030,13 +1030,13 @@ export function App() {
             <div className="bg-white border border-slate-200/90 shadow-xl rounded-3xl overflow-hidden flex flex-col md:flex-row">
             
               {/* LEFT BRAND PANEL (Exact Match to Blueprint Screens 2 & 3) */}
-              <div className="md:w-5/12 bg-gradient-to-br from-[#0c1829] via-[#12233e] to-[#1c355e] text-white p-8 flex flex-col justify-between relative overflow-hidden min-h-[280px]">
+              <div className="md:w-5/12 bg-gradient-to-br from-[#111827] via-[#1e1b4b] to-[#4338CA] text-white p-8 flex flex-col justify-between relative overflow-hidden min-h-[280px]">
                 {/* Brand Header */}
                 <div className="flex items-center gap-2.5 relative z-10">
-                  <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold shadow-md">
-                    <Sparkles className="w-5 h-5 fill-current" />
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#4338CA] to-[#7C3AED] flex items-center justify-center text-white font-bold shadow-md">
+                    <Sparkles className="w-5 h-5 fill-current text-[#EC4899]" />
                   </div>
-                  <span className="text-xl font-black tracking-tight">HireSmart AI</span>
+                  <span className="text-xl font-black tracking-tight">HireSmart <span className="text-[#EC4899]">AI</span></span>
                 </div>
 
                 {/* Center Copy & Graphic */}
@@ -1046,11 +1046,11 @@ export function App() {
                       <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
                         Smart Talent Management
                       </h2>
-                      <p className="text-xs text-blue-200/90 leading-relaxed">
+                      <p className="text-xs text-purple-200/90 leading-relaxed">
                         Your next opportunity is just a login away. Verified companies, direct applications, and explainable AI candidate ranking.
                       </p>
                       <div className="pt-4 flex justify-center">
-                        <div className="w-24 h-24 rounded-3xl bg-blue-500/10 border border-blue-400/20 backdrop-blur-md flex items-center justify-center text-4xl shadow-inner">
+                        <div className="w-24 h-24 rounded-3xl bg-[#7C3AED]/20 border border-purple-400/30 backdrop-blur-md flex items-center justify-center text-4xl shadow-inner">
                           💼
                         </div>
                       </div>
@@ -1060,11 +1060,11 @@ export function App() {
                       <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
                         Join our community and unlock new opportunities
                       </h2>
-                      <p className="text-xs text-blue-200/90 leading-relaxed">
+                      <p className="text-xs text-purple-200/90 leading-relaxed">
                         Create your verified profile, connect your college, and let top tech recruiters discover you automatically.
                       </p>
                       <div className="pt-4 flex justify-center">
-                        <div className="w-24 h-24 rounded-3xl bg-blue-500/10 border border-blue-400/20 backdrop-blur-md flex items-center justify-center text-4xl shadow-inner">
+                        <div className="w-24 h-24 rounded-3xl bg-[#7C3AED]/20 border border-purple-400/30 backdrop-blur-md flex items-center justify-center text-4xl shadow-inner">
                           🚀
                         </div>
                       </div>
@@ -1073,14 +1073,14 @@ export function App() {
                 </div>
 
                 {/* Bottom Trust Tag */}
-                <div className="relative z-10 flex items-center gap-2 text-[11px] text-blue-300 font-semibold border-t border-white/10 pt-4">
+                <div className="relative z-10 flex items-center gap-2 text-[11px] text-purple-300 font-semibold border-t border-white/10 pt-4">
                   <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                   <span>Enterprise 2FA & Google OAuth 2.0</span>
                 </div>
 
                 {/* Decorative Background Blur */}
-                <div className="absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-blue-500/20 blur-2xl pointer-events-none" />
-                <div className="absolute -left-12 -top-12 w-48 h-48 rounded-full bg-indigo-500/20 blur-2xl pointer-events-none" />
+                <div className="absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-[#EC4899]/20 blur-2xl pointer-events-none" />
+                <div className="absolute -left-12 -top-12 w-48 h-48 rounded-full bg-[#7C3AED]/20 blur-2xl pointer-events-none" />
               </div>
 
               {/* RIGHT FORM PANEL (Exact Match to Blueprint Screens 2 & 3) */}
@@ -1088,10 +1088,10 @@ export function App() {
                 
                 {/* Form Headline */}
                 <div className="mb-6">
-                  <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+                  <h2 className="text-2xl font-extrabold text-[#111827] tracking-tight">
                     {!isRegisterMode ? 'Welcome Back!' : 'Create Your Account'}
                   </h2>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-purple-600/80 mt-1 font-medium">
                     {!isRegisterMode ? 'Sign in to continue your journey' : 'Choose your role to get started'}
                   </p>
                 </div>
@@ -1104,8 +1104,8 @@ export function App() {
                   </div>
                 )}
                 {authSuccess && (
-                  <div className="mb-4 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-600" />
+                  <div className="mb-4 p-3 rounded-xl bg-purple-50 border border-purple-200 text-purple-900 text-xs flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 text-[#7C3AED]" />
                     <span>{authSuccess}</span>
                   </div>
                 )}
@@ -1113,11 +1113,11 @@ export function App() {
                 {/* OTP SCREEN */}
                 {isOtpStep ? (
                   <form onSubmit={handleVerifyOtp} className="space-y-4 text-center">
-                    <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2 border border-blue-100">
+                    <div className="w-14 h-14 rounded-2xl bg-purple-50 text-[#7C3AED] flex items-center justify-center mx-auto mb-2 border border-purple-100">
                       <Mail className="w-7 h-7" />
                     </div>
                     <div>
-                      <h2 className="text-xl font-bold text-slate-900">Verify Your Email</h2>
+                      <h2 className="text-xl font-bold text-[#111827]">Verify Your Email</h2>
                       <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
                         A 6-digit verification code was sent to <strong>{email}</strong>.
                       </p>
@@ -1137,7 +1137,7 @@ export function App() {
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                         placeholder="••••••"
-                        className="w-full text-center font-mono font-bold text-2xl py-2.5 rounded-xl border border-slate-300 text-blue-600 tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50"
+                        className="w-full text-center font-mono font-bold text-2xl py-2.5 rounded-xl border border-purple-200 text-[#4338CA] tracking-widest focus:outline-none focus:ring-2 focus:ring-[#7C3AED] bg-purple-50/50"
                       />
                       <div className="flex items-center justify-between text-[11px] pt-1 text-slate-500">
                         <span>Check your inbox & spam folder</span>
@@ -1145,7 +1145,7 @@ export function App() {
                           type="button"
                           onClick={handleResendOtp}
                           disabled={authLoading}
-                          className="text-blue-600 hover:underline font-semibold disabled:opacity-50"
+                          className="text-[#7C3AED] hover:underline font-semibold disabled:opacity-50"
                         >
                           Resend Code
                         </button>
@@ -1166,7 +1166,7 @@ export function App() {
                       <button
                         type="submit"
                         disabled={authLoading}
-                        className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm disabled:opacity-50 flex items-center gap-1.5"
+                        className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-xs shadow-md shadow-[#4338CA]/25 disabled:opacity-50 flex items-center gap-1.5"
                       >
                         {authLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                         <span>Verify & Enter</span>
@@ -1177,12 +1177,12 @@ export function App() {
                   /* REGULAR LOGIN / REGISTER FORM */
                   <div>
                     {/* Role Selection Tabs (Pills format matching Blueprint) */}
-                    <div className="grid grid-cols-3 gap-2 p-1.5 rounded-xl bg-slate-100 border border-slate-200 mb-5 text-xs font-bold">
+                    <div className="grid grid-cols-3 gap-2 p-1.5 rounded-xl bg-[#F5F3FF] border border-purple-100 mb-5 text-xs font-bold">
                       <button
                         type="button"
                         onClick={() => { setAuthRole('CANDIDATE'); setAuthError(''); }}
                         className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-                          authRole === 'CANDIDATE' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:text-slate-900'
+                          authRole === 'CANDIDATE' ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30' : 'text-slate-700 hover:text-[#4338CA]'
                         }`}
                       >
                         <UserIcon className="w-3.5 h-3.5" /> Job Seeker
@@ -1191,7 +1191,7 @@ export function App() {
                         type="button"
                         onClick={() => { setAuthRole('RECRUITER'); setAuthError(''); }}
                         className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-                          authRole === 'RECRUITER' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:text-slate-900'
+                          authRole === 'RECRUITER' ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30' : 'text-slate-700 hover:text-[#4338CA]'
                         }`}
                       >
                         <Briefcase className="w-3.5 h-3.5" /> Recruiter
@@ -1200,7 +1200,7 @@ export function App() {
                         type="button"
                         onClick={() => { setAuthRole('ADMIN'); setIsRegisterMode(false); setAuthError(''); }}
                         className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-                          authRole === 'ADMIN' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:text-slate-900'
+                          authRole === 'ADMIN' ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30' : 'text-slate-700 hover:text-[#4338CA]'
                         }`}
                       >
                         <ShieldCheck className="w-3.5 h-3.5" /> Admin
@@ -1214,7 +1214,7 @@ export function App() {
                         type="button"
                         onClick={() => { setIsRegisterMode(false); setAuthError(''); setAuthSuccess(''); }}
                         className={`flex-1 pb-3 text-center border-b-2 transition-all ${
-                          !isRegisterMode ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
+                          !isRegisterMode ? 'border-[#4338CA] text-[#4338CA]' : 'border-transparent text-slate-500 hover:text-slate-800'
                         }`}
                       >
                         Sign In
@@ -1223,7 +1223,7 @@ export function App() {
                         type="button"
                         onClick={() => { setIsRegisterMode(true); setAuthError(''); setAuthSuccess(''); }}
                         className={`flex-1 pb-3 text-center border-b-2 transition-all ${
-                          isRegisterMode ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
+                          isRegisterMode ? 'border-[#4338CA] text-[#4338CA]' : 'border-transparent text-slate-500 hover:text-slate-800'
                         }`}
                       >
                         Register Account
@@ -1233,12 +1233,12 @@ export function App() {
 
                   {/* Sign In Method Toggle: Password vs OTP (when signing in) */}
                   {!isRegisterMode && authRole !== 'ADMIN' && (
-                    <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl mb-4 text-xs font-bold text-slate-600">
+                    <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F5F3FF] rounded-xl mb-4 text-xs font-bold text-slate-600 border border-purple-100">
                       <button
                         type="button"
                         onClick={() => { setLoginWithOtpMode(false); setAuthError(''); setAuthSuccess(''); }}
                         className={`py-2 rounded-lg transition-all ${
-                          !loginWithOtpMode ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                          !loginWithOtpMode ? 'bg-white text-[#4338CA] shadow-sm' : 'text-slate-500 hover:text-slate-800'
                         }`}
                       >
                         🔑 Password Sign In
@@ -1247,7 +1247,7 @@ export function App() {
                         type="button"
                         onClick={() => { setLoginWithOtpMode(true); setAuthError(''); setAuthSuccess(''); }}
                         className={`py-2 rounded-lg transition-all ${
-                          loginWithOtpMode ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                          loginWithOtpMode ? 'bg-white text-[#4338CA] shadow-sm' : 'text-slate-500 hover:text-slate-800'
                         }`}
                       >
                         📱 Sign In with OTP
@@ -1266,7 +1266,7 @@ export function App() {
                           type="email" required value={email}
                           placeholder={authRole === 'RECRUITER' ? 'recruiter@company.com' : 'candidate@email.com'}
                           onChange={(e) => setEmail(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
                         />
                       </div>
 
@@ -1275,7 +1275,7 @@ export function App() {
                           type="button"
                           onClick={handleSendLoginOtp}
                           disabled={authLoading || !email}
-                          className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                          className="w-full py-3 rounded-xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm shadow-md shadow-[#4338CA]/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                         >
                           {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                           <span>Send 6-Digit Login Code</span>
@@ -1290,7 +1290,7 @@ export function App() {
                                 type="button"
                                 onClick={handleSendLoginOtp}
                                 disabled={authLoading}
-                                className="text-xs text-blue-600 hover:text-blue-700 font-bold"
+                                className="text-xs text-[#7C3AED] hover:text-[#4338CA] font-bold"
                               >
                                 Resend Code
                               </button>
@@ -1299,14 +1299,14 @@ export function App() {
                               type="text" maxLength={6} required value={loginOtpCode}
                               placeholder="••••••"
                               onChange={(e) => setLoginOtpCode(e.target.value)}
-                              className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-slate-900 bg-white text-center font-mono font-bold tracking-widest text-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="w-full px-3.5 py-3 rounded-xl border border-purple-200 text-slate-900 bg-white text-center font-mono font-bold tracking-widest text-xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                             />
                           </div>
 
                           <button
                             type="submit"
                             disabled={authLoading || loginOtpCode.length !== 6}
-                            className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                            className="w-full py-3 rounded-xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm shadow-md shadow-[#4338CA]/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                           >
                             {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                             <span>Verify & Sign In</span>
@@ -1594,7 +1594,7 @@ export function App() {
                     <button
                       type="submit"
                       disabled={authLoading}
-                      className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all mt-4 flex items-center justify-center gap-2 disabled:opacity-50"
+                      className="w-full py-3 rounded-xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm shadow-md shadow-[#4338CA]/25 transition-all mt-4 flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                       {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                       <span>
@@ -1629,7 +1629,7 @@ export function App() {
                           <button
                             type="button"
                             onClick={() => { setIsRegisterMode(true); setAuthError(''); setAuthSuccess(''); }}
-                            className="font-bold text-blue-600 hover:text-blue-700 underline ml-1"
+                            className="font-bold text-[#4338CA] hover:text-[#7C3AED] underline ml-1"
                           >
                             Register Now
                           </button>
@@ -1640,7 +1640,7 @@ export function App() {
                           <button
                             type="button"
                             onClick={() => { setIsRegisterMode(false); setAuthError(''); setAuthSuccess(''); }}
-                            className="font-bold text-blue-600 hover:text-blue-700 underline ml-1"
+                            className="font-bold text-[#4338CA] hover:text-[#7C3AED] underline ml-1"
                           >
                             Sign In
                           </button>
@@ -1665,7 +1665,7 @@ export function App() {
               <Check className="w-10 h-10 stroke-[3]" />
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111827] tracking-tight">
                 You have been logged out!
               </h1>
               <p className="text-sm text-slate-500 mt-2">
@@ -1675,7 +1675,7 @@ export function App() {
             <div className="pt-3">
               <button
                 onClick={() => setActiveTab('home')}
-                className="w-full py-3.5 px-6 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2"
+                className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm shadow-md shadow-[#4338CA]/25 transition-all flex items-center justify-center gap-2"
               >
                 <span>Back to Home</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1687,14 +1687,14 @@ export function App() {
       </main>
 
       {/* Clean Footer */}
-      <footer className="mt-auto border-t border-slate-200 bg-white py-4 text-xs text-slate-500">
+      <footer className="mt-auto border-t border-purple-100 bg-white py-4 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-900">HireSmart AI</span>
+            <span className="font-bold text-[#111827]">HireSmart AI</span>
             <span>•</span>
-            <span>Smart Talent Management Platform</span>
+            <span className="text-[#7C3AED]">Smart Talent Management Platform</span>
           </div>
-          <div className="text-slate-400">
+          <div className="text-purple-400 font-medium">
             HireSmart Modern SaaS Workspace
           </div>
         </div>
@@ -1702,8 +1702,8 @@ export function App() {
 
       {/* Floating Toast Notification */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-blue-600 text-white font-bold text-xs shadow-xl animate-slide-up border border-blue-400">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#4338CA] text-white font-bold text-xs shadow-xl animate-slide-up border border-purple-400">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-[#EC4899]" />
           <span>{toast.message}</span>
         </div>
       )}

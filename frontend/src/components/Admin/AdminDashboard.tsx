@@ -130,11 +130,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </div>
 
       {/* Admin Tabs */}
-      <div className="flex border-b border-slate-200 gap-2 p-1.5 bg-slate-100 rounded-xl text-xs font-bold max-w-md">
+      <div className="flex border-b border-purple-100 gap-2 p-1.5 bg-[#F5F3FF] rounded-xl text-xs font-bold max-w-md border">
         <button
           onClick={() => setActiveAdminTab('overview')}
           className={`flex-1 py-2 rounded-lg transition-all ${
-            activeAdminTab === 'overview' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            activeAdminTab === 'overview' ? 'bg-[#4338CA] text-white shadow-sm' : 'text-slate-600 hover:text-[#4338CA]'
           }`}
         >
           Overview & Growth
@@ -142,12 +142,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <button
           onClick={() => setActiveAdminTab('approvals')}
           className={`flex-1 py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 ${
-            activeAdminTab === 'approvals' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            activeAdminTab === 'approvals' ? 'bg-[#4338CA] text-white shadow-sm' : 'text-slate-600 hover:text-[#4338CA]'
           }`}
         >
           <span>Job Approvals</span>
           {pendingJobs.length > 0 && (
-            <span className="w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] flex items-center justify-center font-bold">
+            <span className="w-4 h-4 rounded-full bg-[#EC4899] text-white text-[10px] flex items-center justify-center font-bold">
               {pendingJobs.length}
             </span>
           )}
@@ -155,7 +155,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <button
           onClick={() => setActiveAdminTab('users')}
           className={`flex-1 py-2 rounded-lg transition-all ${
-            activeAdminTab === 'users' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            activeAdminTab === 'users' ? 'bg-[#4338CA] text-white shadow-sm' : 'text-slate-600 hover:text-[#4338CA]'
           }`}
         >
           Manage Users
@@ -171,11 +171,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="text-base font-bold text-slate-900">Platform Growth</h3>
               <div className="flex items-center gap-4 text-xs font-bold">
-                <span className="flex items-center gap-1.5 text-blue-600">
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-600" /> Users
+                <span className="flex items-center gap-1.5 text-[#4338CA]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#4338CA]" /> Users
                 </span>
-                <span className="flex items-center gap-1.5 text-purple-600">
-                  <span className="w-2.5 h-2.5 rounded-full bg-purple-600" /> Jobs
+                <span className="flex items-center gap-1.5 text-[#EC4899]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#EC4899]" /> Jobs
                 </span>
               </div>
             </div>
@@ -185,8 +185,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <svg className="w-full h-44 overflow-visible" viewBox="0 0 500 160">
                 <defs>
                   <linearGradient id="blueGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#2563eb" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#2563eb" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="#4338CA" stopOpacity="0.25" />
+                    <stop offset="100%" stopColor="#4338CA" stopOpacity="0.0" />
                   </linearGradient>
                 </defs>
                 {/* Grid Lines */}
@@ -194,7 +194,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <line x1="0" y1="80" x2="500" y2="80" stroke="#f1f5f9" strokeWidth="1" />
                 <line x1="0" y1="120" x2="500" y2="120" stroke="#f1f5f9" strokeWidth="1" />
                 
-                {/* Users Blue Curve */}
+                {/* Users Primary Curve */}
                 <path
                   d="M0,140 C100,120 150,70 250,60 C350,50 400,25 500,20 L500,160 L0,160 Z"
                   fill="url(#blueGrad)"
@@ -202,15 +202,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <path
                   d="M0,140 C100,120 150,70 250,60 C350,50 400,25 500,20"
                   fill="none"
-                  stroke="#2563eb"
+                  stroke="#4338CA"
                   strokeWidth="3"
                 />
 
-                {/* Jobs Purple Curve */}
+                {/* Jobs Accent Curve */}
                 <path
                   d="M0,150 C100,140 180,110 260,95 C340,80 420,60 500,45"
                   fill="none"
-                  stroke="#9333ea"
+                  stroke="#EC4899"
                   strokeWidth="2.5"
                   strokeDasharray="4 2"
                 />
