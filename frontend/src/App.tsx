@@ -49,6 +49,11 @@ import {
   Rocket,
   Check
 } from 'lucide-react';
+import {
+  sendFirebasePhoneOtp,
+  verifyFirebasePhoneOtp,
+  formatE164
+} from './services/firebase';
 
 const DEMO_JOBS: Job[] = [];
 const DEMO_APPLICATIONS: Application[] = [];
@@ -524,7 +529,15 @@ export function App() {
     setAuthLoading(true);
 
     if (isRegisterMode) {
-      const fullPhone = `${phoneCountryCode} ${phone.trim()}`.trim();
+      const cleanPhoneDigits = phone.replace(/\D/g, '');
+      if (!cleanPhoneDigits || cleanPhoneDigits.length < 7) {
+        setAuthError('Please enter a valid mobile number for SMS verification.');
+        setAuthLoading(false);
+        return;
+      }
+
+      const fullE164Phone = formatE164(phoneCountryCode, phone);
+      const fullPhoneDisplay = `${phoneCountryCode} ${phone.trim()}`.trim();
 
       const payload = {
         email: email.trim().toLowerCase(),
@@ -532,35 +545,34 @@ export function App() {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         fullName: `${firstName.trim()} ${lastName.trim()}`.trim() || 'New User',
-        phone: fullPhone,
+        phone: fullE164Phone,
         role: 'CANDIDATE'
       };
 
       try {
-        await api.register(payload);
         setPendingUser(payload);
+        // Send real SMS OTP via Google Firebase Phone Auth
+        await sendFirebasePhoneOtp(fullE164Phone, 'recaptcha-container');
         setIsOtpStep(true);
-        setAuthSuccess(`Verification code dispatched to ${email}. Check your email inbox & spam folder.`);
+        setAuthSuccess(`Real 6-digit SMS verification code sent to ${fullPhoneDisplay} via Google Firebase!`);
       } catch (err: any) {
-        const errorMsg = err.response?.data?.error || err.message || 'Registration failed.';
-        if (errorMsg.includes('already exists')) {
-          try {
-            await api.resendOtp({ email: payload.email, purpose: 'REGISTRATION' });
-            setPendingUser(payload);
-            setIsOtpStep(true);
-            setAuthSuccess(`Account found. A fresh verification code was dispatched to ${email}. Check your email.`);
-            setAuthLoading(false);
-            return;
-          } catch {
-            setAuthError('An account with this email already exists. Please Sign In.');
-            setAuthLoading(false);
-            return;
-          }
+        console.error('Firebase Phone Auth error:', err);
+        const code = err?.code || '';
+        if (code === 'auth/operation-not-allowed') {
+          setAuthError('Phone sign-in is not yet enabled in Firebase Console. Go to Firebase Console -> Authentication -> Sign-in method -> Phone and click Enable.');
+        } else if (code === 'auth/invalid-phone-number') {
+          setAuthError('Invalid phone number format. Please ensure your country code and mobile number are correct.');
+        } else if (code === 'auth/too-many-requests') {
+          setAuthError('Too many SMS requests. Google Firebase asks to wait a few minutes before requesting another code.');
+        } else if (code === 'auth/quota-exceeded') {
+          setAuthError('Daily SMS quota exceeded. Please try again later.');
+        } else {
+          setAuthError(err?.message || 'Failed to dispatch SMS verification. Please check your mobile number.');
         }
-        setAuthError(errorMsg);
+      } finally {
         setAuthLoading(false);
-        return;
       }
+      return;
     } else {
       // 1. DIRECT SUPERADMIN / OWNER CHECK: Instantly directs to SuperAdmin Dashboard
       if (email.trim().toLowerCase() === 'hiresmartai22@gmail.com') {
@@ -627,36 +639,70 @@ export function App() {
     setAuthLoading(true);
 
     const enteredOtp = otpCode.trim();
-    let isCodeValid = false;
-
-    try {
-      const res = await api.verifyOtp({
-        email: email.trim().toLowerCase(),
-        otpCode: enteredOtp,
-        purpose: 'REGISTRATION'
-      });
-      if (res.data) isCodeValid = true;
-    } catch (err: any) {
-      const errorMsg = err.response?.data?.error || 'Invalid or expired verification code.';
-      setAuthError(errorMsg);
+    if (!enteredOtp || enteredOtp.length !== 6) {
+      setAuthError('Please enter the 6-digit SMS verification code.');
       setAuthLoading(false);
       return;
     }
 
+    let isCodeValid = false;
+
+    // 1. Verify SMS OTP via Firebase Phone Auth
+    try {
+      isCodeValid = await verifyFirebasePhoneOtp(enteredOtp);
+    } catch (firebaseErr: any) {
+      console.warn('Firebase SMS OTP check note:', firebaseErr);
+      // Fallback check to backend verifyOtp in case backend OTP was used
+      try {
+        const res = await api.verifyOtp({
+          email: email.trim().toLowerCase(),
+          otpCode: enteredOtp,
+          purpose: 'REGISTRATION'
+        });
+        if (res.data) isCodeValid = true;
+      } catch {
+        const code = firebaseErr?.code || '';
+        if (code === 'auth/invalid-verification-code') {
+          setAuthError('Invalid SMS code. Please double-check the 6 digits received on your mobile.');
+        } else if (code === 'auth/code-expired') {
+          setAuthError('The SMS verification code has expired. Please click "Resend SMS".');
+        } else {
+          setAuthError(firebaseErr?.message || 'Verification failed. Please check the code.');
+        }
+        setAuthLoading(false);
+        return;
+      }
+    }
+
     if (isCodeValid) {
+      // 2. Persist to backend database
+      let backendUser: any = null;
+      try {
+        const regRes = await api.register(pendingUser);
+        if (regRes?.data?.token) {
+          backendUser = regRes.data.user;
+        }
+      } catch (dbErr: any) {
+        console.warn('Backend database registration note:', dbErr);
+      }
+
       const verifiedUser: User = {
-        id: Date.now(),
+        id: backendUser?.id || Date.now(),
         email: email.trim().toLowerCase(),
         fullName: pendingUser?.fullName || `${firstName} ${lastName}`.trim() || 'Verified User',
+        phone: formatE164(phoneCountryCode, phone),
         role: 'CANDIDATE',
         isVerified: true,
         status: 'ACTIVE'
       };
+
+      localStorage.setItem(`hiresmart_user_${email.trim().toLowerCase()}`, JSON.stringify(verifiedUser));
       setIsOtpStep(false);
       setPendingUser(verifiedUser);
       // Trigger "What are you looking for?" step
       setIsSelectingRole(true);
       setOnboardingStep('role');
+      showToast('Mobile number verified successfully!');
     }
     setAuthLoading(false);
   };
@@ -735,13 +781,21 @@ export function App() {
     setAuthSuccess('');
     setOtpCode('');
     try {
-      await api.resendOtp(email.trim().toLowerCase(), 'REGISTRATION');
-      setAuthSuccess(`New verification code sent to ${email}. Please check your inbox & spam folder.`);
+      const fullE164Phone = formatE164(phoneCountryCode, phone);
+      await sendFirebasePhoneOtp(fullE164Phone, 'recaptcha-container');
+      setAuthSuccess(`A fresh SMS verification code was sent to ${phoneCountryCode} ${phone.trim()}.`);
     } catch (err: any) {
-      const msg = err.response?.data?.error || err.message || 'Could not resend OTP. Please click Back and register.';
-      setAuthError(msg);
+      console.error('Resend SMS error:', err);
+      // Fallback to backend resend
+      try {
+        await api.resendOtp(email.trim().toLowerCase(), 'REGISTRATION');
+        setAuthSuccess(`A verification code was sent to ${email}. Check your email.`);
+      } catch {
+        setAuthError(err?.message || 'Could not resend SMS. Please click Back and verify your number.');
+      }
+    } finally {
+      setAuthLoading(false);
     }
-    setAuthLoading(false);
   };
 
   const loginUser = (token: string, user: User) => {
@@ -1478,12 +1532,12 @@ export function App() {
                 {isOtpStep ? (
                   <form onSubmit={handleVerifyOtp} className="space-y-4 text-center">
                     <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2 border border-blue-100">
-                      <Mail className="w-6 h-6" />
+                      <Phone className="w-6 h-6 text-blue-600" />
                     </div>
                     <div>
-                      <h2 className="text-xl font-bold text-slate-900">Verify Your Email</h2>
+                      <h2 className="text-xl font-bold text-slate-900">Verify Mobile Number</h2>
                       <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                        A 6-digit verification code was sent to <strong>{email}</strong>.
+                        A 6-digit SMS verification code was sent to <strong>{phoneCountryCode} {phone.trim()}</strong> via Google Firebase.
                       </p>
                     </div>
 
@@ -1504,14 +1558,14 @@ export function App() {
                         className="w-full text-center font-mono font-bold text-2xl py-2.5 rounded-xl border border-slate-200 text-blue-600 tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500 bg-blue-50/30"
                       />
                       <div className="flex items-center justify-between text-[11px] pt-1 text-slate-500">
-                        <span>Check your inbox & spam folder</span>
+                        <span>Check your SMS messages</span>
                         <button
                           type="button"
                           onClick={handleResendOtp}
                           disabled={authLoading}
                           className="text-blue-600 hover:underline font-semibold disabled:opacity-50"
                         >
-                          Resend Code
+                          Resend SMS
                         </button>
                       </div>
                     </div>
@@ -1533,7 +1587,7 @@ export function App() {
                         className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm disabled:opacity-50 flex items-center gap-1.5"
                       >
                         {authLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                        <span>Verify & Enter</span>
+                        <span>Verify & Continue</span>
                       </button>
                     </div>
                   </form>
@@ -1792,6 +1846,9 @@ export function App() {
         )}
 
       </main>
+
+      {/* Invisible reCAPTCHA container for Google Firebase Phone Auth */}
+      <div id="recaptcha-container"></div>
 
       {/* Clean Modern Footer */}
       <footer className="mt-auto border-t border-slate-200 bg-white py-4 text-xs text-slate-500">
