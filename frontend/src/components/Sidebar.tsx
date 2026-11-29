@@ -51,14 +51,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }}
           className="flex items-center gap-3 px-6 py-6 border-b border-gray-800/80 cursor-pointer"
         >
-          <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-[#4338CA] to-[#7C3AED] flex items-center justify-center text-white font-black text-xl shadow-md shadow-[#4338CA]/30">
-            <Sparkles className="w-5 h-5 fill-current text-[#EC4899]" />
+          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold shadow-sm">
+            <Briefcase className="w-4 h-4 text-white" />
           </div>
           <div>
-            <span className="text-xl font-black tracking-tight text-white block">
-              HireSmart<span className="text-[#EC4899]"> AI</span>
+            <span className="text-lg font-bold tracking-tight text-white block">
+              HireSmart <span className="text-blue-400">AI</span>
             </span>
-            <span className="text-[10px] font-semibold text-purple-300 block tracking-wider uppercase">
+            <span className="text-[10px] font-semibold text-slate-400 block tracking-wider uppercase">
               {user.role === 'CANDIDATE' ? 'Job Seeker' : (user.role === 'RECRUITER' ? 'Recruiter' : 'SuperAdmin')}
             </span>
           </div>
@@ -78,7 +78,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('candidate-dashboard')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'candidate-dashboard'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -90,7 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('jobs')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'jobs'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -102,7 +102,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('candidate-pipeline')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'candidate-pipeline'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -114,7 +114,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('ai-resume')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'ai-resume'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -126,7 +126,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('ai-interview')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'ai-interview'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -138,7 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('notifications')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'notifications'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -150,7 +150,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('profile')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'profile'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -175,7 +175,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('recruiter-dashboard')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'recruiter-dashboard'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -185,9 +185,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                 <button
                   onClick={onOpenCreateJob}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#EC4899] hover:text-white hover:bg-[#EC4899]/20 transition-all"
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-blue-400 hover:text-white hover:bg-blue-600/20 transition-all"
                 >
-                  <PlusCircle className="w-4 h-4 shrink-0 text-[#EC4899]" />
+                  <PlusCircle className="w-4 h-4 shrink-0 text-blue-400" />
                   <span>Post Job</span>
                 </button>
 
@@ -195,7 +195,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('recruiter-jobs')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'recruiter-jobs'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -223,7 +223,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('notifications')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'notifications'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -235,7 +235,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('profile')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'profile'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -260,7 +260,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('admin-dashboard')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'admin-dashboard'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -272,7 +272,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('admin-users')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'admin-users'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -292,7 +292,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('notifications')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'notifications'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -304,7 +304,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => setActiveTab('profile')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'profile'
-                      ? 'bg-[#4338CA] text-white shadow-sm shadow-[#4338CA]/30'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
                   }`}
                 >
@@ -321,13 +321,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="p-3.5 space-y-3">
         {/* Quick Access Card */}
         <div className="p-3.5 rounded-2xl bg-[#1f2937] border border-gray-800 text-xs">
-          <div className="w-7 h-7 rounded-lg bg-[#7C3AED]/20 text-[#EC4899] flex items-center justify-center mb-2">
-            <Sparkles className="w-3.5 h-3.5 fill-current" />
+          <div className="w-7 h-7 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center mb-2">
+            <Briefcase className="w-3.5 h-3.5" />
           </div>
           <h4 className="font-bold text-white text-[11px] leading-tight">
             HireSmart AI Platform
           </h4>
-          <p className="text-[10px] text-purple-200/70 mt-1">
+          <p className="text-[10px] text-slate-400 mt-1">
             Real-time talent matching & AI automated hiring.
           </p>
         </div>
@@ -335,7 +335,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Sign Out Button (Blueprint Screen 13 Trigger) */}
         <button
           onClick={onLogout}
-          className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-[#EC4899] hover:bg-[#EC4899]/10 text-xs font-bold transition-all"
+          className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-red-400 hover:bg-red-500/10 text-xs font-bold transition-all"
         >
           <LogOut className="w-4 h-4" />
           <span>Logout</span>
