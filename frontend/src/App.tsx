@@ -22,7 +22,15 @@ import { ScheduleInterviewModal } from './components/Recruiter/ScheduleInterview
 import { CreateJobModal } from './components/Recruiter/CreateJobModal';
 import { AdminDashboard } from './components/Admin/AdminDashboard';
 import { LandingPage } from './components/Landing/LandingPage';
+import { NotificationsView } from './components/Candidate/NotificationsView';
+import { ProfileSettingsView } from './components/Candidate/ProfileSettingsView';
 import { COUNTRY_CODES } from './utils/countryCodes';
+import { 
+  INDIAN_STATES, 
+  POPULAR_INDIAN_COLLEGES, 
+  DEGREES_LIST, 
+  GRADUATION_YEARS 
+} from './data/indianColleges';
 import { 
   CheckCircle2, 
   AlertCircle, 
@@ -37,7 +45,9 @@ import {
   ArrowRight, 
   Loader2,
   RefreshCw,
-  Sparkles
+  Sparkles,
+  Rocket,
+  Check
 } from 'lucide-react';
 
 const DEMO_JOBS: Job[] = [];
@@ -100,11 +110,18 @@ export function App() {
   const [phone, setPhone] = useState('');
   const [degree, setDegree] = useState('');
   const [institution, setInstitution] = useState('');
-  const [graduationYear, setGraduationYear] = useState('');
+  const [graduationYear, setGraduationYear] = useState('2026');
   const [cgpa, setCgpa] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [companyWebsite, setCompanyWebsite] = useState('');
   const [vacanciesCount, setVacanciesCount] = useState('1');
+
+  // Superset-style Indian College & Degree Selector states
+  const [selectedState, setSelectedState] = useState<string>('Telangana');
+  const [selectedCollegeOption, setSelectedCollegeOption] = useState<string>('CMR Technical Campus (CMRTC), Kandlakoya, Hyderabad');
+  const [customCollege, setCustomCollege] = useState<string>('');
+  const [selectedDegreeOption, setSelectedDegreeOption] = useState<string>(DEGREES_LIST[0]);
+  const [customDegree, setCustomDegree] = useState<string>('');
 
   // OTP Step
   const [isOtpStep, setIsOtpStep] = useState(false);
@@ -426,6 +443,14 @@ export function App() {
 
     if (isRegisterMode) {
       const fullPhone = `${phoneCountryCode} ${phone.trim()}`.trim();
+      const finalInstitution = selectedCollegeOption === 'Other (Not in list)' || selectedCollegeOption === 'Other'
+        ? (customCollege.trim() || 'Other Institute')
+        : selectedCollegeOption;
+
+      const finalDegree = selectedDegreeOption === 'Other Degree / Branch'
+        ? (customDegree.trim() || 'Other Degree')
+        : selectedDegreeOption;
+
       const payload = {
         email: email.trim().toLowerCase(),
         password,
@@ -434,8 +459,8 @@ export function App() {
         fullName: `${firstName.trim()} ${lastName.trim()}`.trim(),
         phone: fullPhone,
         role: authRole,
-        degree: authRole === 'CANDIDATE' ? degree.trim() : undefined,
-        institution: authRole === 'CANDIDATE' ? institution.trim() : undefined,
+        degree: authRole === 'CANDIDATE' ? finalDegree : undefined,
+        institution: authRole === 'CANDIDATE' ? finalInstitution : undefined,
         graduationYear: authRole === 'CANDIDATE' ? graduationYear.trim() : undefined,
         cgpa: authRole === 'CANDIDATE' ? cgpa.trim() : undefined,
         companyName: authRole === 'RECRUITER' ? companyName.trim() : undefined,
@@ -579,7 +604,7 @@ export function App() {
     localStorage.removeItem('hiresmart_jwt');
     localStorage.removeItem('hiresmart_user');
     setCurrentUser(null);
-    setActiveTab('auth');
+    setActiveTab('logout');
     setIsOtpStep(false);
     setIsRegisterMode(false);
     setEmail('');
@@ -817,6 +842,31 @@ export function App() {
                 )}
               </>
             )}
+
+            {/* Screen 11: Notifications View */}
+            {activeTab === 'notifications' && (
+              <NotificationsView currentUser={currentUser} />
+            )}
+
+            {/* Screen 12: Profile & Settings View */}
+            {activeTab === 'profile' && (
+              <ProfileSettingsView currentUser={currentUser} />
+            )}
+
+            {/* Candidate Pipeline View */}
+            {currentUser.role === 'CANDIDATE' && activeTab === 'candidate-pipeline' && (
+              <CandidateDashboard
+                applications={applications}
+                resumes={resumes}
+                jobs={jobs}
+                currentUser={currentUser}
+                onOpenUpload={() => setIsUploadModalOpen(true)}
+                onOpenMockInterview={() => setActiveTab('ai-interview')}
+                onBrowseJobs={() => setActiveTab('jobs')}
+                onOpenResumeAnalysis={() => setActiveTab('ai-resume')}
+                onOpenImprovementModal={() => setIsImprovementModalOpen(true)}
+              />
+            )}
           </main>
         </div>
 
@@ -974,142 +1024,188 @@ export function App() {
           </div>
         )}
 
-        {/* VIEW 3: SIGN IN / REGISTRATION CARD (FOR /login, /register, /auth) */}
+        {/* VIEW 3: SIGN IN / REGISTRATION SPLIT CARD (Blueprint Screens 2 & 3) */}
         {activeTab === 'auth' && (
-          <div className="max-w-xl mx-auto my-4 animate-fade-in">
-            <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6 sm:p-10">
+          <div className="max-w-4xl mx-auto my-6 animate-fade-in">
+            <div className="bg-white border border-slate-200/90 shadow-xl rounded-3xl overflow-hidden flex flex-col md:flex-row">
             
-            {/* Header Branding */}
-            <div className="text-center mb-6">
-              <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mx-auto mb-3 shadow-md text-2xl font-black">
-                🎯
-              </div>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-                HireSmart<span className="text-blue-600"> AI</span>
-              </h1>
-              <p className="text-xs text-slate-500 mt-1">
-                Smart Recruitment & Talent Management Portal
-              </p>
-            </div>
-
-            {/* Status Notifications */}
-            {authError && (
-              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{authError}</span>
-              </div>
-            )}
-            {authSuccess && (
-              <div className="mb-4 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-600" />
-                <span>{authSuccess}</span>
-              </div>
-            )}
-
-              {/* OTP SCREEN */}
-              {isOtpStep ? (
-                <form onSubmit={handleVerifyOtp} className="space-y-4 text-center">
-                  <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2 border border-blue-100">
-                    <Mail className="w-7 h-7" />
+              {/* LEFT BRAND PANEL (Exact Match to Blueprint Screens 2 & 3) */}
+              <div className="md:w-5/12 bg-gradient-to-br from-[#0c1829] via-[#12233e] to-[#1c355e] text-white p-8 flex flex-col justify-between relative overflow-hidden min-h-[280px]">
+                {/* Brand Header */}
+                <div className="flex items-center gap-2.5 relative z-10">
+                  <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold shadow-md">
+                    <Sparkles className="w-5 h-5 fill-current" />
                   </div>
-                  <div>
-                    <h2 className="text-xl font-bold text-slate-900">Verify Your Email</h2>
-                    <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                      A 6-digit verification code was sent to <strong>{email}</strong>.
-                    </p>
+                  <span className="text-xl font-black tracking-tight">HireSmart AI</span>
+                </div>
+
+                {/* Center Copy & Graphic */}
+                <div className="my-8 relative z-10 space-y-4">
+                  {!isRegisterMode ? (
+                    <>
+                      <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+                        Smart Talent Management
+                      </h2>
+                      <p className="text-xs text-blue-200/90 leading-relaxed">
+                        Your next opportunity is just a login away. Verified companies, direct applications, and explainable AI candidate ranking.
+                      </p>
+                      <div className="pt-4 flex justify-center">
+                        <div className="w-24 h-24 rounded-3xl bg-blue-500/10 border border-blue-400/20 backdrop-blur-md flex items-center justify-center text-4xl shadow-inner">
+                          💼
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+                        Join our community and unlock new opportunities
+                      </h2>
+                      <p className="text-xs text-blue-200/90 leading-relaxed">
+                        Create your verified profile, connect your college, and let top tech recruiters discover you automatically.
+                      </p>
+                      <div className="pt-4 flex justify-center">
+                        <div className="w-24 h-24 rounded-3xl bg-blue-500/10 border border-blue-400/20 backdrop-blur-md flex items-center justify-center text-4xl shadow-inner">
+                          🚀
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Bottom Trust Tag */}
+                <div className="relative z-10 flex items-center gap-2 text-[11px] text-blue-300 font-semibold border-t border-white/10 pt-4">
+                  <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>Enterprise 2FA & Google OAuth 2.0</span>
+                </div>
+
+                {/* Decorative Background Blur */}
+                <div className="absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-blue-500/20 blur-2xl pointer-events-none" />
+                <div className="absolute -left-12 -top-12 w-48 h-48 rounded-full bg-indigo-500/20 blur-2xl pointer-events-none" />
+              </div>
+
+              {/* RIGHT FORM PANEL (Exact Match to Blueprint Screens 2 & 3) */}
+              <div className="md:w-7/12 p-6 sm:p-10 flex flex-col justify-center bg-white">
+                
+                {/* Form Headline */}
+                <div className="mb-6">
+                  <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+                    {!isRegisterMode ? 'Welcome Back!' : 'Create Your Account'}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {!isRegisterMode ? 'Sign in to continue your journey' : 'Choose your role to get started'}
+                  </p>
+                </div>
+
+                {/* Status Notifications */}
+                {authError && (
+                  <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{authError}</span>
                   </div>
+                )}
+                {authSuccess && (
+                  <div className="mb-4 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-600" />
+                    <span>{authSuccess}</span>
+                  </div>
+                )}
 
-                  <div className="max-w-xs mx-auto space-y-2">
-                    {/* Dummy inputs to absorb browser password-manager / SMS autofill attempts */}
-                    <input type="text" name="prevent_autofill_user" style={{ display: 'none' }} tabIndex={-1} aria-hidden="true" autoComplete="off" />
-                    <input type="password" name="prevent_autofill_pwd" style={{ display: 'none' }} tabIndex={-1} aria-hidden="true" autoComplete="off" />
+                {/* OTP SCREEN */}
+                {isOtpStep ? (
+                  <form onSubmit={handleVerifyOtp} className="space-y-4 text-center">
+                    <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2 border border-blue-100">
+                      <Mail className="w-7 h-7" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-bold text-slate-900">Verify Your Email</h2>
+                      <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                        A 6-digit verification code was sent to <strong>{email}</strong>.
+                      </p>
+                    </div>
 
-                    <input
-                      id="otp-verification-code-input"
-                      name="otp_fresh_manual_code"
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      maxLength={6}
-                      required
-                      autoComplete="one-time-code"
-                      data-lpignore="true"
-                      data-form-type="other"
-                      data-1p-ignore="true"
-                      data-bwignore="true"
-                      autoFocus
-                      value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                      placeholder="••••••"
-                      className="w-full text-center font-mono font-bold text-2xl py-2.5 rounded-xl border border-slate-300 text-blue-600 tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50"
-                    />
-                    <div className="flex items-center justify-between text-[11px] pt-1 text-slate-500">
-                      <span>Check your inbox & spam folder</span>
+                    <div className="max-w-xs mx-auto space-y-2">
+                      <input
+                        id="otp-verification-code-input"
+                        name="otp_fresh_manual_code"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={6}
+                        required
+                        autoComplete="one-time-code"
+                        autoFocus
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                        placeholder="••••••"
+                        className="w-full text-center font-mono font-bold text-2xl py-2.5 rounded-xl border border-slate-300 text-blue-600 tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50"
+                      />
+                      <div className="flex items-center justify-between text-[11px] pt-1 text-slate-500">
+                        <span>Check your inbox & spam folder</span>
+                        <button
+                          type="button"
+                          onClick={handleResendOtp}
+                          disabled={authLoading}
+                          className="text-blue-600 hover:underline font-semibold disabled:opacity-50"
+                        >
+                          Resend Code
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 justify-center pt-2">
                       <button
                         type="button"
-                        onClick={handleResendOtp}
-                        disabled={authLoading}
-                        className="text-blue-600 hover:underline font-semibold disabled:opacity-50"
+                        onClick={() => {
+                          setIsOtpStep(false);
+                          setOtpCode('');
+                        }}
+                        className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50"
                       >
-                        Resend Code
+                        Back
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={authLoading}
+                        className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm disabled:opacity-50 flex items-center gap-1.5"
+                      >
+                        {authLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                        <span>Verify & Enter</span>
                       </button>
                     </div>
-                  </div>
-
-                  <div className="flex gap-2 justify-center pt-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsOtpStep(false);
-                        setOtpCode('');
-                      }}
-                      className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50"
-                    >
-                      Back
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={authLoading}
-                      className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm disabled:opacity-50 flex items-center gap-1.5"
-                    >
-                      {authLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                      <span>Verify & Enter</span>
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                /* REGULAR LOGIN / REGISTER FORM */
-                <div>
-                  {/* Role Selection Tabs */}
-                  <div className="grid grid-cols-3 gap-2 p-1.5 rounded-xl bg-slate-100 border border-slate-200 mb-5 text-sm font-bold">
-                    <button
-                      type="button"
-                      onClick={() => { setAuthRole('CANDIDATE'); setAuthError(''); }}
-                      className={`py-2.5 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-                        authRole === 'CANDIDATE' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:text-slate-900'
-                      }`}
-                    >
-                      <UserIcon className="w-4 h-4" /> Job Seeker
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setAuthRole('RECRUITER'); setAuthError(''); }}
-                      className={`py-2.5 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-                        authRole === 'RECRUITER' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:text-slate-900'
-                      }`}
-                    >
-                      <Briefcase className="w-4 h-4" /> Recruiter
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setAuthRole('ADMIN'); setIsRegisterMode(false); setAuthError(''); }}
-                      className={`py-2.5 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-                        authRole === 'ADMIN' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:text-slate-900'
-                      }`}
-                    >
-                      <ShieldCheck className="w-4 h-4" /> Admin
-                    </button>
-                  </div>
+                  </form>
+                ) : (
+                  /* REGULAR LOGIN / REGISTER FORM */
+                  <div>
+                    {/* Role Selection Tabs (Pills format matching Blueprint) */}
+                    <div className="grid grid-cols-3 gap-2 p-1.5 rounded-xl bg-slate-100 border border-slate-200 mb-5 text-xs font-bold">
+                      <button
+                        type="button"
+                        onClick={() => { setAuthRole('CANDIDATE'); setAuthError(''); }}
+                        className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+                          authRole === 'CANDIDATE' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:text-slate-900'
+                        }`}
+                      >
+                        <UserIcon className="w-3.5 h-3.5" /> Job Seeker
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setAuthRole('RECRUITER'); setAuthError(''); }}
+                        className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+                          authRole === 'RECRUITER' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:text-slate-900'
+                        }`}
+                      >
+                        <Briefcase className="w-3.5 h-3.5" /> Recruiter
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setAuthRole('ADMIN'); setIsRegisterMode(false); setAuthError(''); }}
+                        className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+                          authRole === 'ADMIN' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:text-slate-900'
+                        }`}
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" /> Admin
+                      </button>
+                    </div>
 
                   {/* Mode Selector (Sign In vs Register) */}
                   {authRole !== 'ADMIN' && (
@@ -1270,40 +1366,120 @@ export function App() {
                           </div>
                         </div>
 
-                        {/* Educational Details */}
-                        <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
-                          <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5 uppercase tracking-wider">
-                            <GraduationCap className="w-4 h-4 text-blue-600" /> Educational Qualifications
+                        {/* Educational Details (Superset-style with dynamic 'Other' fields) */}
+                        <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                          <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5 uppercase tracking-wider">
+                            <GraduationCap className="w-4 h-4 text-blue-600" /> College & Educational Qualifications
                           </span>
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <input
-                                type="text" required placeholder="Degree (e.g. B.Tech CS)" value={degree}
-                                onChange={(e) => setDegree(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm"
-                              />
-                            </div>
-                            <div>
-                              <input
-                                type="text" required placeholder="Year (2025)" value={graduationYear}
-                                onChange={(e) => setGraduationYear(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm"
-                              />
-                            </div>
+
+                          {/* State Selector */}
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-600 mb-1">State *</label>
+                            <select
+                              value={selectedState}
+                              onChange={(e) => {
+                                const newState = e.target.value;
+                                setSelectedState(newState);
+                                const list = POPULAR_INDIAN_COLLEGES[newState] || [];
+                                if (list.length > 0) {
+                                  setSelectedCollegeOption(list[0]);
+                                } else {
+                                  setSelectedCollegeOption('Other (Not in list)');
+                                }
+                              }}
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs font-medium focus:ring-2 focus:ring-blue-500"
+                            >
+                              {INDIAN_STATES.map((st) => (
+                                <option key={st} value={st}>{st}</option>
+                              ))}
+                            </select>
                           </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
+
+                          {/* College Dropdown */}
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-600 mb-1">College / University *</label>
+                            <select
+                              value={selectedCollegeOption}
+                              onChange={(e) => setSelectedCollegeOption(e.target.value)}
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs font-medium focus:ring-2 focus:ring-blue-500"
+                            >
+                              {(POPULAR_INDIAN_COLLEGES[selectedState] || []).map((col) => (
+                                <option key={col} value={col}>{col}</option>
+                              ))}
+                              <option value="Other (Not in list)">➕ Other (Not in list - Enter College Name)</option>
+                            </select>
+                          </div>
+
+                          {/* If 'Other' College selected -> Dynamic text input */}
+                          {(selectedCollegeOption === 'Other (Not in list)' || selectedCollegeOption === 'Other') && (
+                            <div className="animate-fade-in p-2.5 rounded-lg bg-blue-50/70 border border-blue-200">
+                              <label className="block text-[11px] font-bold text-blue-900 mb-1">
+                                Enter your College / University Name *
+                              </label>
                               <input
-                                type="text" required placeholder="College / University" value={institution}
-                                onChange={(e) => setInstitution(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm"
+                                type="text"
+                                required
+                                placeholder="e.g. Government Degree College, Hyderabad"
+                                value={customCollege}
+                                onChange={(e) => setCustomCollege(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg border border-blue-300 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 font-medium"
                               />
                             </div>
-                            <div>
+                          )}
+
+                          {/* Degree Dropdown */}
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-600 mb-1">Degree & Branch *</label>
+                            <select
+                              value={selectedDegreeOption}
+                              onChange={(e) => setSelectedDegreeOption(e.target.value)}
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs font-medium focus:ring-2 focus:ring-blue-500"
+                            >
+                              {DEGREES_LIST.map((deg) => (
+                                <option key={deg} value={deg}>{deg}</option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {/* If 'Other' Degree selected -> Dynamic text input */}
+                          {selectedDegreeOption === 'Other Degree / Branch' && (
+                            <div className="animate-fade-in p-2.5 rounded-lg bg-blue-50/70 border border-blue-200">
+                              <label className="block text-[11px] font-bold text-blue-900 mb-1">
+                                Enter your Degree & Specialization *
+                              </label>
                               <input
-                                type="text" placeholder="CGPA (e.g. 8.8)" value={cgpa}
+                                type="text"
+                                required
+                                placeholder="e.g. B.Tech in Artificial Intelligence & Data Science"
+                                value={customDegree}
+                                onChange={(e) => setCustomDegree(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg border border-blue-300 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 font-medium"
+                              />
+                            </div>
+                          )}
+
+                          {/* Graduation Year & CGPA */}
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-600 mb-1">Graduation Year *</label>
+                              <select
+                                value={graduationYear}
+                                onChange={(e) => setGraduationYear(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs font-medium focus:ring-2 focus:ring-blue-500"
+                              >
+                                {GRADUATION_YEARS.map((yr) => (
+                                  <option key={yr} value={yr}>{yr}</option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-600 mb-1">CGPA / Percentage</label>
+                              <input
+                                type="text"
+                                placeholder="e.g. 8.75 CGPA or 85%"
+                                value={cgpa}
                                 onChange={(e) => setCgpa(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm"
+                                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500"
                               />
                             </div>
                           </div>
@@ -1443,12 +1619,71 @@ export function App() {
                       <div id="google-signin-btn-container" className="flex justify-center w-full min-h-[44px] mt-2"></div>
                     </div>
                   )}
+
+                  {/* Mode Switch Link (Blueprint Screen 2 & 3) */}
+                  {authRole !== 'ADMIN' && (
+                    <div className="text-center mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500">
+                      {!isRegisterMode ? (
+                        <p>
+                          Don't have an account?{' '}
+                          <button
+                            type="button"
+                            onClick={() => { setIsRegisterMode(true); setAuthError(''); setAuthSuccess(''); }}
+                            className="font-bold text-blue-600 hover:text-blue-700 underline ml-1"
+                          >
+                            Register Now
+                          </button>
+                        </p>
+                      ) : (
+                        <p>
+                          Already have an account?{' '}
+                          <button
+                            type="button"
+                            onClick={() => { setIsRegisterMode(false); setAuthError(''); setAuthSuccess(''); }}
+                            className="font-bold text-blue-600 hover:text-blue-700 underline ml-1"
+                          >
+                            Sign In
+                          </button>
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                 </div>
               )}
 
             </div>
           </div>
-        )}
+        </div>
+      )}
+
+      {/* VIEW 4: SCREEN 13 LOGOUT VIEW (Exact match to Blueprint Screen 13) */}
+      {activeTab === 'logout' && (
+        <div className="max-w-md mx-auto my-16 text-center animate-fade-in">
+          <div className="bg-white border border-slate-200/80 shadow-xl rounded-3xl p-8 sm:p-10 space-y-5">
+            <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm border border-emerald-200">
+              <Check className="w-10 h-10 stroke-[3]" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                You have been logged out!
+              </h1>
+              <p className="text-sm text-slate-500 mt-2">
+                Thank you for using HireSmart AI.
+              </p>
+            </div>
+            <div className="pt-3">
+              <button
+                onClick={() => setActiveTab('home')}
+                className="w-full py-3.5 px-6 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2"
+              >
+                <span>Back to Home</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       </main>
 
       {/* Clean Footer */}
