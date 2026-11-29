@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, PlusCircle, IndianRupee, MapPin, Building, GraduationCap, Briefcase } from 'lucide-react';
+import { X, PlusCircle, IndianRupee, MapPin, Building, GraduationCap, Briefcase, Users } from 'lucide-react';
 import { Job } from '../../types';
 
 interface CreateJobModalProps {
@@ -56,7 +56,18 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
+  let initialCompany = '';
+  try {
+    const savedUserStr = localStorage.getItem('hiresmart_user');
+    if (savedUserStr) {
+      const u = JSON.parse(savedUserStr);
+      if (u.companyName) initialCompany = u.companyName;
+    }
+  } catch {}
+
   const [title, setTitle] = useState('');
+  const [companyName, setCompanyName] = useState(initialCompany);
+  const [vacanciesCount, setVacanciesCount] = useState('10');
   const [department, setDepartment] = useState(BRANCH_BATCH_OPTIONS[0]);
   const [customDepartment, setCustomDepartment] = useState('');
   const [location, setLocation] = useState(LOCATION_OPTIONS[0]);
@@ -73,6 +84,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
     e.preventDefault();
     if (!title.trim()) return;
 
+    const finalCompany = companyName.trim() || 'Hiring Organization';
     const finalDepartment = department === 'Other (Specify Branch / Batch)'
       ? (customDepartment.trim() || 'General Engineering')
       : department;
@@ -87,36 +99,39 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
 
     const skills = skillsInput.split(',').map(s => s.trim()).filter(Boolean);
 
-    let recruiterCompany = 'Hiring Company';
     let recruiterCompanyId = 1;
     try {
       const savedUserStr = localStorage.getItem('hiresmart_user');
       if (savedUserStr) {
         const u = JSON.parse(savedUserStr);
-        if (u.companyName) recruiterCompany = u.companyName;
         if (u.companyId) recruiterCompanyId = u.companyId;
       }
     } catch {}
 
     const parsedMinSalary = parseFloat(minSalary) || 300000;
     const parsedMaxSalary = parseFloat(maxSalary) || (parsedMinSalary > 0 ? parsedMinSalary * 1.5 : 600000);
+    const parsedVacancies = parseInt(vacanciesCount) || 1;
+
+    const autoDesc = description.trim() || 
+      `${title.trim()} opening at ${finalCompany} for ${parsedVacancies} vacancy(ies) in ${finalLocation}. Department: ${finalDepartment}. Required skills: ${skills.join(', ') || 'Core capabilities'}.`;
 
     const newJob: Job = {
       id: Date.now(),
       title: title.trim(),
       department: finalDepartment,
-      description: description.trim(),
+      description: autoDesc,
       location: finalLocation,
       employmentType,
       experienceLevel: finalExperience,
       minSalary: parsedMinSalary,
       maxSalary: parsedMaxSalary,
       currency: 'INR',
+      vacanciesCount: parsedVacancies,
       requiredSkills: skills.length > 0 ? skills : ['Core Skills'],
       status: 'PENDING',
       approvalStatus: 'PENDING_APPROVAL',
       companyId: recruiterCompanyId,
-      companyName: recruiterCompany,
+      companyName: finalCompany,
       postedAt: new Date().toISOString()
     };
 
@@ -143,7 +158,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
             Create New Job Posting
           </h2>
           <p className="text-sm text-slate-500 mt-1">
-            Post a new vacancy. It will immediately be submitted for candidate applications upon approval.
+            Post a new vacancy. It will immediately be submitted for SuperAdmin verification and candidate matching.
           </p>
         </div>
 
@@ -161,6 +176,40 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
               placeholder="e.g. Java Backend Developer"
               className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 font-medium"
             />
+          </div>
+
+          {/* Hiring Company & Vacancies Count Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <Building className="w-3.5 h-3.5 text-blue-600" />
+                Hiring Organization / Company *
+              </label>
+              <input
+                type="text"
+                required
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                placeholder="e.g. Vcube, TechCorp Innovations"
+                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 font-medium"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-blue-600" />
+                Number of Vacancies / Openings *
+              </label>
+              <input
+                type="number"
+                min="1"
+                required
+                value={vacanciesCount}
+                onChange={(e) => setVacanciesCount(e.target.value)}
+                placeholder="e.g. 10"
+                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 font-medium"
+              />
+            </div>
           </div>
 
           {/* Department / Branch & Location Row */}
@@ -351,10 +400,10 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
               Job Description
             </label>
             <textarea
-              rows={4}
+              rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Detail responsibilities, team tech stack, key deliverables, and qualifications..."
+              placeholder="Optional: Provide job overview, key responsibilities, and qualifications..."
               className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 resize-none leading-relaxed font-medium"
             />
           </div>

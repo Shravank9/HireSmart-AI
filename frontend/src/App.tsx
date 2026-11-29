@@ -313,7 +313,7 @@ export function App() {
       loadApplicationsAndResumes();
     }
 
-    // Load active jobs: Fetch real jobs from backend API
+    // Load active jobs: Fetch real jobs from backend API + merge local custom jobs
     const loadAllJobs = async () => {
       let combinedJobs: Job[] = [];
       try {
@@ -325,11 +325,50 @@ export function App() {
         console.warn("Could not fetch remote jobs:", e);
       }
 
+      try {
+        const localJobs: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
+        if (localJobs.length > 0) {
+          const map = new Map<number, Job>();
+          combinedJobs.forEach(j => map.set(j.id, j));
+          localJobs.forEach(j => map.set(j.id, j));
+          combinedJobs = Array.from(map.values());
+        }
+      } catch {}
+
       setJobs(combinedJobs);
     };
 
     loadAllJobs();
   }, []);
+
+  // Fetch pending jobs when Admin logs in or opens the admin dashboard
+  useEffect(() => {
+    if (currentUser?.role === 'ADMIN') {
+      const fetchAdminJobs = async () => {
+        try {
+          const res = await api.getAdminPendingJobs();
+          if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+            setJobs(prev => {
+              const map = new Map<number, Job>();
+              prev.forEach(j => map.set(j.id, j));
+              res.data.forEach((j: any) => {
+                map.set(j.id, {
+                  ...j,
+                  companyName: j.company?.name || j.companyName || 'Hiring Company',
+                  approvalStatus: j.approvalStatus || 'PENDING_APPROVAL',
+                  status: j.status || 'PENDING'
+                });
+              });
+              return Array.from(map.values());
+            });
+          }
+        } catch (err) {
+          console.warn("Could not fetch admin pending jobs:", err);
+        }
+      };
+      fetchAdminJobs();
+    }
+  }, [currentUser, activeTab]);
 
   // Initialize Google Sign-In with official Google Identity Services
   useEffect(() => {
@@ -1196,11 +1235,32 @@ export function App() {
               localStorage.setItem('hiresmart_custom_jobs', JSON.stringify(updated));
             } catch { }
             try {
-              await api.createJob(newJob as any);
+              const res = await api.createJob({
+                title: newJob.title,
+                department: newJob.department,
+                description: newJob.description,
+                location: newJob.location,
+                companyName: newJob.companyName,
+                employmentType: newJob.employmentType,
+                experienceLevel: newJob.experienceLevel,
+                minSalary: newJob.minSalary,
+                maxSalary: newJob.maxSalary,
+                vacanciesCount: newJob.vacanciesCount || 1,
+                requiredSkills: newJob.requiredSkills
+              });
+              if (res.data && res.data.id) {
+                const backendSavedJob: Job = { ...pendingJob, id: res.data.id };
+                setJobs(prev => [backendSavedJob, ...prev.filter(j => j.id !== pendingJob.id)]);
+                try {
+                  const currentStored: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
+                  const updated = [backendSavedJob, ...currentStored.filter(j => j.id !== pendingJob.id && j.id !== backendSavedJob.id)];
+                  localStorage.setItem('hiresmart_custom_jobs', JSON.stringify(updated));
+                } catch { }
+              }
             } catch (e) {
               console.warn("Backend job save notice:", e);
             }
-            showToast(`Vacancy "${newJob.title}" submitted for Admin verification! It will appear to candidates once approved.`);
+            showToast(`Vacancy "${newJob.title}" (${newJob.vacanciesCount || 1} openings) submitted! It is now in the Admin portal for verification.`);
           }}
         />
 
