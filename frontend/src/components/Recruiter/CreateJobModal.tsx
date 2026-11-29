@@ -31,6 +31,17 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
 
     const skills = skillsInput.split(',').map(s => s.trim()).filter(Boolean);
 
+    let recruiterCompany = 'Hiring Company';
+    let recruiterCompanyId = 1;
+    try {
+      const savedUserStr = localStorage.getItem('hiresmart_user');
+      if (savedUserStr) {
+        const u = JSON.parse(savedUserStr);
+        if (u.companyName) recruiterCompany = u.companyName;
+        if (u.companyId) recruiterCompanyId = u.companyId;
+      }
+    } catch {}
+
     const newJob: Job = {
       id: Date.now(),
       title,
@@ -45,8 +56,8 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
       requiredSkills: skills.length > 0 ? skills : ['Java', 'Spring Boot', 'REST APIs'],
       status: 'ACTIVE',
       approvalStatus: 'APPROVED',
-      companyId: 1,
-      companyName: 'TechCorp Innovations',
+      companyId: recruiterCompanyId,
+      companyName: recruiterCompany,
       postedAt: new Date().toISOString()
     };
 

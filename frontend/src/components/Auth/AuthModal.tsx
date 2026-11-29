@@ -297,36 +297,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         )}
 
-        {/* 1-Click Demo Logins for Hackathon Judges */}
-        <div className="mb-5 p-3 rounded-2xl bg-indigo-950/40 border border-indigo-500/20 text-center">
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-indigo-300 mb-2">
-            ⚡ 1-Click Instant Demo Access (No typing needed)
-          </span>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => onQuickDemoLogin('CANDIDATE')}
-              className="py-1.5 px-2 rounded-xl bg-indigo-600/80 hover:bg-indigo-600 text-white text-[11px] font-bold shadow-sm"
-            >
-              Candidate
-            </button>
-            <button
-              type="button"
-              onClick={() => onQuickDemoLogin('RECRUITER')}
-              className="py-1.5 px-2 rounded-xl bg-purple-600/80 hover:bg-purple-600 text-white text-[11px] font-bold shadow-sm"
-            >
-              Recruiter
-            </button>
-            <button
-              type="button"
-              onClick={() => onQuickDemoLogin('ADMIN')}
-              className="py-1.5 px-2 rounded-xl bg-pink-600/80 hover:bg-pink-600 text-white text-[11px] font-bold shadow-sm"
-            >
-              Admin Portal
-            </button>
-          </div>
-        </div>
-
         {/* ============================================================ */}
         {/* FORGOT PASSWORD FLOW                                        */}
         {/* ============================================================ */}

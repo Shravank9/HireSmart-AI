@@ -40,87 +40,8 @@ import {
   Sparkles
 } from 'lucide-react';
 
-const DEMO_JOBS: Job[] = [
-  {
-    id: 1, title: 'Senior Java 25 Spring Boot Engineer', department: 'Core Backend',
-    description: 'We are seeking a seasoned Java backend engineer to lead our microservices transformation using modern Java 25 runtime. You will architect robust, fault-tolerant REST APIs, design relational data models, and integrate AI agent features.',
-    location: 'Bengaluru, Karnataka / Remote', employmentType: 'FULL_TIME', experienceLevel: 'Senior (4+ years)',
-    minSalary: 1600000, maxSalary: 2400000, currency: 'INR',
-    requiredSkills: ['Java 25', 'Spring Boot', 'Spring Security', 'MySQL', 'Docker', 'REST APIs', 'Microservices'],
-    status: 'ACTIVE', approvalStatus: 'APPROVED', companyId: 1, companyName: 'TechCorp Innovations',
-    vacanciesCount: 4, postedAt: '2026-11-20'
-  },
-  {
-    id: 2, title: 'Full-Stack React & Spring Developer', department: 'Product Engineering',
-    description: 'Seeking a dual-threat full stack developer to ship candidate-facing analytics dashboards and recruitment workflows using React, Tailwind CSS, Java 25, and Spring Boot.',
-    location: 'Hyderabad, Telangana / Hybrid', employmentType: 'FULL_TIME', experienceLevel: 'Mid-Level (2-4 years)',
-    minSalary: 1200000, maxSalary: 1800000, currency: 'INR',
-    requiredSkills: ['React.js', 'JavaScript', 'Tailwind CSS', 'Java 25', 'Spring Boot', 'REST APIs'],
-    status: 'ACTIVE', approvalStatus: 'APPROVED', companyId: 1, companyName: 'TechCorp Innovations',
-    vacanciesCount: 2, postedAt: '2026-11-19'
-  },
-  {
-    id: 3, title: 'AI & NLP Integration Engineer', department: 'AI Research',
-    description: 'Join our pioneering AI team to develop production generative AI agents, automated resume parsing pipelines, and speech-to-text interview analytics engines.',
-    location: 'Bengaluru / Remote', employmentType: 'FULL_TIME', experienceLevel: 'Senior (3+ years)',
-    minSalary: 1800000, maxSalary: 2800000, currency: 'INR',
-    requiredSkills: ['Python', 'FastAPI', 'Spring Boot', 'LLMs', 'Vector Databases', 'PyTorch'],
-    status: 'ACTIVE', approvalStatus: 'APPROVED', companyId: 2, companyName: 'CloudScale Systems',
-    vacanciesCount: 3, postedAt: '2026-11-18'
-  },
-  {
-    id: 4, title: 'DevOps & Cloud Infrastructure Specialist', department: 'Cloud Infrastructure',
-    description: 'Lead our Kubernetes and Cloudflare cloud migrations. Manage Docker containers, Helm charts, and automated zero-downtime CI/CD release pipelines.',
-    location: 'Pune / Remote', employmentType: 'FULL_TIME', experienceLevel: 'Mid-Senior',
-    minSalary: 1400000, maxSalary: 2000000, currency: 'INR',
-    requiredSkills: ['Kubernetes', 'Docker', 'AWS', 'CI/CD', 'Linux'],
-    status: 'ACTIVE', approvalStatus: 'APPROVED', companyId: 2, companyName: 'CloudScale Systems',
-    vacanciesCount: 2, postedAt: '2026-11-21'
-  }
-];
-
-const DEMO_APPLICATIONS: Application[] = [
-  {
-    id: 101,
-    jobId: 1,
-    jobTitle: 'Senior Java 25 Spring Boot Engineer',
-    companyName: 'TechCorp Innovations',
-    candidateId: 101,
-    candidateName: 'Rahul Verma',
-    candidateEmail: 'rahul.verma@example.com',
-    resumeId: 101,
-    resumeStorageUrl: 'https://hiresmart-ai-backend-ygdi.onrender.com/api/resumes/download/Rahul_Verma_Resume.pdf',
-    status: 'APPLIED',
-    matchScore: 94.0,
-    skillsMatchScore: 96.0,
-    experienceMatchScore: 92.0,
-    educationMatchScore: 94.0,
-    matchExplanation: 'Outstanding match for core Java 25 backend microservices with 5+ years Spring Boot experience.',
-    matchedSkills: ['Java 25', 'Spring Boot', 'Spring Security', 'MySQL'],
-    missingSkills: ['Microservices'],
-    appliedAt: new Date(Date.now() - 3600000 * 5).toISOString()
-  },
-  {
-    id: 102,
-    jobId: 2,
-    jobTitle: 'Full-Stack React & Spring Developer',
-    companyName: 'TechCorp Innovations',
-    candidateId: 102,
-    candidateName: 'Sneha Patel',
-    candidateEmail: 'sneha.patel@example.com',
-    resumeId: 102,
-    resumeStorageUrl: 'https://hiresmart-ai-backend-ygdi.onrender.com/api/resumes/download/Sneha_Patel_Resume.pdf',
-    status: 'SHORTLISTED',
-    matchScore: 89.5,
-    skillsMatchScore: 92.0,
-    experienceMatchScore: 88.0,
-    educationMatchScore: 90.0,
-    matchExplanation: 'Solid full-stack versatility across React.js, Tailwind CSS, and Java Spring REST APIs.',
-    matchedSkills: ['React.js', 'JavaScript', 'Tailwind CSS', 'Spring Boot'],
-    missingSkills: ['Java 25'],
-    appliedAt: new Date(Date.now() - 3600000 * 24).toISOString()
-  }
-];
+const DEMO_JOBS: Job[] = [];
+const DEMO_APPLICATIONS: Application[] = [];
 
 export function App() {
   const getInitialTab = (): string => {
@@ -363,30 +284,17 @@ export function App() {
       loadApplicationsAndResumes();
     }
 
-    // Load active jobs: Merge backend API jobs, locally persisted custom jobs, and DEMO_JOBS
+    // Load active jobs: Fetch real jobs from backend API
     const loadAllJobs = async () => {
-      let combinedJobs: Job[] = [...DEMO_JOBS];
+      let combinedJobs: Job[] = [];
       try {
         const res = await api.getJobs();
         if (res.data && Array.isArray(res.data) && res.data.length > 0) {
-          res.data.forEach((rj: Job) => {
-            if (!combinedJobs.some(cj => cj.id === rj.id || cj.title.toLowerCase() === rj.title.toLowerCase())) {
-              combinedJobs.unshift(rj);
-            }
-          });
+          combinedJobs = res.data;
         }
       } catch (e) {
         console.warn("Could not fetch remote jobs:", e);
       }
-
-      try {
-        const localCustom: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
-        localCustom.forEach(lj => {
-          if (!combinedJobs.some(cj => cj.id === lj.id || cj.title.toLowerCase() === lj.title.toLowerCase())) {
-            combinedJobs.unshift(lj);
-          }
-        });
-      } catch {}
 
       setJobs(combinedJobs);
     };

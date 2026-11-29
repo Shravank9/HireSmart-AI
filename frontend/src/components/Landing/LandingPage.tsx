@@ -319,113 +319,79 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {approvedJobs.slice(0, 3).map((job) => (
-            <div
-              key={job.id}
-              onClick={() => onSelectJob(job)}
-              className="bg-slate-900 border border-slate-800 hover:border-indigo-500/50 rounded-3xl p-6 transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1 shadow-md hover:shadow-xl group"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div>
-                    {/* Privacy Shield: Company Name Only */}
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1">
-                      <Building className="w-3 h-3" /> {job.companyName}
-                    </span>
-                    <h3 className="text-base font-bold text-white group-hover:text-indigo-400 transition-colors mt-0.5 line-clamp-1">
-                      {job.title}
-                    </h3>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 text-[10px] font-bold shrink-0">
-                    {job.employmentType.replace('_', ' ')}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-3 text-xs text-slate-400 mt-2">
-                  <span className="flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-slate-500" /> {job.location}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <IndianRupee className="w-3.5 h-3.5 text-slate-500" /> {formatSalaryInr(job.minSalary, job.maxSalary)}
-                  </span>
-                </div>
-
-                <p className="mt-3 text-xs text-slate-400 line-clamp-2 leading-relaxed">
-                  {job.description}
-                </p>
-
-                {/* Skills Tags */}
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {job.requiredSkills.slice(0, 4).map((sk, i) => (
-                    <span
-                      key={i}
-                      className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-slate-300 text-[10px] font-mono"
-                    >
-                      {sk}
-                    </span>
-                  ))}
-                  {job.requiredSkills.length > 4 && (
-                    <span className="text-[10px] text-slate-500 self-center">
-                      +{job.requiredSkills.length - 4} more
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between text-xs">
-                <span className="text-slate-500 font-mono text-[11px]">{job.vacanciesCount || 2} Openings</span>
-                <span className="font-bold text-indigo-400 group-hover:translate-x-1 transition-transform flex items-center gap-1">
-                  View Details & Apply <ChevronRight className="w-4 h-4" />
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ======================================================== */}
-      {/* 4. HACKATHON EVALUATION / JUDGE 1-CLICK DEMO BAR         */}
-      {/* ======================================================== */}
-      <section className="bg-gradient-to-r from-indigo-950/60 via-purple-950/60 to-pink-950/60 border border-purple-500/30 rounded-3xl p-6 sm:p-8">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div className="space-y-1 text-center lg:text-left">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400">
-              <Sparkles className="w-3.5 h-3.5" /> Hackathon Evaluation & Live Demonstration
-            </span>
-            <h3 className="text-xl font-black text-white">
-              Instant 1-Click Role Exploration for Judges
-            </h3>
-            <p className="text-xs text-slate-300 max-w-xl">
-              Want to inspect the fully authenticated workflows right away without filling registration forms? 
-              Click below to jump directly into each role's environment.
+        {approvedJobs.length === 0 ? (
+          <div className="text-center py-12 px-4 rounded-3xl bg-slate-900/60 border border-slate-800">
+            <Briefcase className="w-10 h-10 text-slate-600 mx-auto mb-3" />
+            <h3 className="text-base font-bold text-slate-300">No Open Positions Currently</h3>
+            <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+              Open vacancies will appear here as soon as verified recruiters publish roles.
             </p>
           </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {approvedJobs.slice(0, 3).map((job) => (
+              <div
+                key={job.id}
+                onClick={() => onSelectJob(job)}
+                className="bg-slate-900 border border-slate-800 hover:border-indigo-500/50 rounded-3xl p-6 transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1 shadow-md hover:shadow-xl group"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3 mb-2">
+                    <div>
+                      {/* Privacy Shield: Company Name Only */}
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1">
+                        <Building className="w-3 h-3" /> {job.companyName}
+                      </span>
+                      <h3 className="text-base font-bold text-white group-hover:text-indigo-400 transition-colors mt-0.5 line-clamp-1">
+                        {job.title}
+                      </h3>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 text-[10px] font-bold shrink-0">
+                      {job.employmentType.replace('_', ' ')}
+                    </span>
+                  </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
-            <button
-              onClick={() => onQuickDemo('CANDIDATE')}
-              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition-transform active:scale-95 flex items-center gap-2"
-            >
-              <GraduationCap className="w-4 h-4" />
-              <span>Job Seeker Demo</span>
-            </button>
-            <button
-              onClick={() => onQuickDemo('RECRUITER')}
-              className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md shadow-purple-600/30 transition-transform active:scale-95 flex items-center gap-2"
-            >
-              <Building className="w-4 h-4" />
-              <span>Recruiter Demo</span>
-            </button>
-            <button
-              onClick={() => onQuickDemo('ADMIN')}
-              className="px-4 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-bold text-xs shadow-md shadow-pink-600/30 transition-transform active:scale-95 flex items-center gap-2"
-            >
-              <Shield className="w-4 h-4" />
-              <span>SuperAdmin Demo</span>
-            </button>
+                  <div className="flex items-center gap-3 text-xs text-slate-400 mt-2">
+                    <span className="flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-slate-500" /> {job.location}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <IndianRupee className="w-3.5 h-3.5 text-slate-500" /> {formatSalaryInr(job.minSalary, job.maxSalary)}
+                    </span>
+                  </div>
+
+                  <p className="mt-3 text-xs text-slate-400 line-clamp-2 leading-relaxed">
+                    {job.description}
+                  </p>
+
+                  {/* Skills Tags */}
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {job.requiredSkills.slice(0, 4).map((sk, i) => (
+                      <span
+                        key={i}
+                        className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-slate-300 text-[10px] font-mono"
+                      >
+                        {sk}
+                      </span>
+                    ))}
+                    {job.requiredSkills.length > 4 && (
+                      <span className="text-[10px] text-slate-500 self-center">
+                        +{job.requiredSkills.length - 4} more
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between text-xs">
+                  <span className="text-slate-500 font-mono text-[11px]">{job.vacanciesCount || 2} Openings</span>
+                  <span className="font-bold text-indigo-400 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                    View Details & Apply <ChevronRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+        )}
       </section>
     </div>
   );
