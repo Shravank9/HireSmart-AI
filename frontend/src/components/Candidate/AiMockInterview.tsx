@@ -11,7 +11,10 @@ import {
   Award,
   AlertCircle,
   RotateCcw,
-  Volume2
+  Volume2,
+  VolumeX,
+  FastForward,
+  Play
 } from 'lucide-react';
 import { InterviewQuestion, InterviewEvaluation } from '../../types';
 import { api } from '../../services/api';
@@ -27,6 +30,8 @@ export const AiMockInterview: React.FC = () => {
   const [currentAnswerText, setCurrentAnswerText] = useState('');
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [evaluationReport, setEvaluationReport] = useState<InterviewEvaluation | null>(null);
+  const [isAiSpeaking, setIsAiSpeaking] = useState(false);
+  const [autoVoice, setAutoVoice] = useState(true);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -96,18 +101,47 @@ export const AiMockInterview: React.FC = () => {
   }, []);
 
   // Text to speech for reading question aloud
-  const handleReadQuestionAloud = () => {
+  const handleReadQuestionAloud = (index?: number) => {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(SAMPLE_QUESTIONS[currentQuestionIndex].question);
+      const qIdx = index !== undefined ? index : currentQuestionIndex;
+      const qText = SAMPLE_QUESTIONS[qIdx]?.question;
+      if (!qText) return;
+
+      const utterance = new SpeechSynthesisUtterance(qText);
       utterance.rate = 0.95;
       utterance.pitch = 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Female') || v.name.includes('Samantha')));
+      if (preferred) utterance.voice = preferred;
+
+      utterance.onstart = () => setIsAiSpeaking(true);
+      utterance.onend = () => setIsAiSpeaking(false);
+      utterance.onerror = () => setIsAiSpeaking(false);
+
       window.speechSynthesis.speak(utterance);
     }
   };
 
+  // Auto-speak question when question changes or consent is provided
+  useEffect(() => {
+    if (hasConsent && !evaluationReport && autoVoice) {
+      const timer = setTimeout(() => {
+        handleReadQuestionAloud(currentQuestionIndex);
+      }, 400);
+      return () => clearTimeout(timer);
+    }
+  }, [currentQuestionIndex, hasConsent, evaluationReport, autoVoice]);
+
   // Live Speech-to-Text via Web Speech API
   const handleStartRecording = () => {
+    // If AI is speaking, stop speaking so candidate can answer cleanly
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      setIsAiSpeaking(false);
+    }
+
     setIsRecording(true);
     setRecordingSeconds(0);
     setCurrentAnswerText('');
@@ -165,21 +199,52 @@ export const AiMockInterview: React.FC = () => {
     }
   };
 
-  const handleNextQuestion = () => {
+  const handleSkipQuestion = () => {
     handleStopRecording();
-    setRecordedAnswers(prev => [...prev, currentAnswerText.trim()]);
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      setIsAiSpeaking(false);
+    }
+
+    const skippedAnswer = "(Candidate skipped this question without answering)";
+    const newAnswers = [...recordedAnswers, skippedAnswer];
+    setRecordedAnswers(newAnswers);
     setCurrentAnswerText('');
     setRecordingSeconds(0);
 
     if (currentQuestionIndex < SAMPLE_QUESTIONS.length - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
     } else {
-      handleCompleteInterview([...recordedAnswers, currentAnswerText.trim()]);
+      handleCompleteInterview(newAnswers);
+    }
+  };
+
+  const handleNextQuestion = () => {
+    handleStopRecording();
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      setIsAiSpeaking(false);
+    }
+
+    const answerToSave = currentAnswerText.trim() || "(Candidate skipped this question without answering)";
+    const newAnswers = [...recordedAnswers, answerToSave];
+    setRecordedAnswers(newAnswers);
+    setCurrentAnswerText('');
+    setRecordingSeconds(0);
+
+    if (currentQuestionIndex < SAMPLE_QUESTIONS.length - 1) {
+      setCurrentQuestionIndex(prev => prev + 1);
+    } else {
+      handleCompleteInterview(newAnswers);
     }
   };
 
   const handleCompleteInterview = async (allAnswers: string[]) => {
     setIsEvaluating(true);
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      setIsAiSpeaking(false);
+    }
 
     try {
       const transcript = allAnswers
@@ -196,33 +261,60 @@ export const AiMockInterview: React.FC = () => {
       console.warn("Backend Gemini evaluation notice (fallback activated):", err);
     }
 
-    await new Promise(r => setTimeout(r, 1200));
+    await new Promise(r => setTimeout(r, 1000));
 
-    const totalWords = allAnswers.join(' ').split(/\s+/).filter(Boolean).length;
-    const hasDetailedAnswers = totalWords > 20;
+    // Accurate realistic evaluation for skipped vs answered responses
+    const cleanAnswers = allAnswers.filter(ans => {
+      const clean = (ans || '').trim().toLowerCase();
+      return clean.length > 20 && 
+             !clean.includes('skipped') && 
+             !clean.includes('no response recorded');
+    });
 
-    const techScore = hasDetailedAnswers ? Math.min(95, 76 + Math.floor(totalWords / 4)) : 72;
-    const clarityScore = hasDetailedAnswers ? Math.min(94, 78 + Math.floor(totalWords / 5)) : 74;
-    const relevanceScore = hasDetailedAnswers ? Math.min(96, 80 + Math.floor(totalWords / 5)) : 76;
-    const overallScore = Math.round((techScore + clarityScore + relevanceScore) / 3);
+    const answeredCount = cleanAnswers.length;
+    const totalWords = cleanAnswers.join(' ').split(/\s+/).filter(Boolean).length;
+
+    if (answeredCount === 0 || totalWords < 12) {
+      // Candidate skipped all questions or provided zero technical answers!
+      setEvaluationReport({
+        technicalScore: 10,
+        clarityScore: 15,
+        relevanceScore: 10,
+        overallScore: 12,
+        strengths: [
+          "Successfully joined the AI mock interview session"
+        ],
+        areasForImprovement: [
+          "All technical questions were skipped or left incomplete",
+          "Must answer questions verbally or in writing to demonstrate domain engineering skills",
+          "Explain architecture patterns, error handling, and trade-offs to receive a passing score"
+        ],
+        summary: "Session Incomplete (12% Overall Score). The candidate skipped the technical questions without providing explanations. To receive an accurate passing score, please answer each technical question verbally or in writing."
+      });
+      setIsEvaluating(false);
+      return;
+    }
+
+    // Attempted questions
+    const techScore = Math.min(92, Math.max(35, 40 + (totalWords * 0.4)));
+    const clarityScore = Math.min(90, Math.max(45, 45 + (totalWords * 0.35)));
+    const relevanceScore = Math.min(92, Math.max(40, 45 + (totalWords * 0.35)));
+    const overallScore = Math.round((techScore * 0.4) + (clarityScore * 0.3) + (relevanceScore * 0.3));
 
     setEvaluationReport({
-      technicalScore: techScore,
-      clarityScore: clarityScore,
-      relevanceScore: relevanceScore,
+      technicalScore: Math.round(techScore),
+      clarityScore: Math.round(clarityScore),
+      relevanceScore: Math.round(relevanceScore),
       overallScore: overallScore,
       strengths: [
-        "Structured verbal responses following technical problem-solving logic",
-        "Clear articulation of software architectural concepts and trade-offs",
-        "Demonstrated understanding of modern backend engineering best practices"
+        "Attempted verbal responses with technical terminology",
+        "Addressed the core architectural prompts"
       ],
       areasForImprovement: [
-        "Include more concrete architectural metrics and quantitative performance figures",
-        "Explicitly mention automated unit and integration test strategies"
+        "Expand on edge-case error recovery scenarios and production concurrency",
+        "Include concrete quantitative performance metrics and trade-offs"
       ],
-      summary: hasDetailedAnswers
-        ? `Solid mock interview performance (${totalWords} words spoken). The candidate demonstrated good technical clarity, relevant vocabulary, and clear reasoning.`
-        : "Candidate completed the mock interview session. For higher evaluation scores, provide more in-depth explanations and quantitative examples."
+      summary: `Interview session completed (${totalWords} words spoken across ${answeredCount} answered questions). Review recommended steps to deepen technical explanations for final recruiter rounds.`
     });
     setIsEvaluating(false);
   };
@@ -460,7 +552,7 @@ export const AiMockInterview: React.FC = () => {
             </div>
 
             {/* Controls Bar */}
-            <div className="mt-5 flex items-center justify-between">
+            <div className="mt-5 flex items-center justify-between flex-wrap gap-3">
               <div>
                 {!isRecording ? (
                   <button
@@ -479,23 +571,36 @@ export const AiMockInterview: React.FC = () => {
                 )}
               </div>
 
-              <button
-                disabled={isEvaluating}
-                onClick={handleNextQuestion}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm disabled:opacity-50 transition-all"
-              >
-                {isEvaluating ? (
-                  <>
-                    <Sparkles className="w-4 h-4 animate-spin" /> Evaluating...
-                  </>
-                ) : currentQuestionIndex === SAMPLE_QUESTIONS.length - 1 ? (
-                  'Submit & Evaluate Interview'
-                ) : (
-                  <>
-                    Next Question <ChevronRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isEvaluating}
+                  onClick={handleSkipQuestion}
+                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-bold transition-all disabled:opacity-50"
+                  title="Skip this question (affects evaluation score)"
+                >
+                  <FastForward className="w-4 h-4 text-slate-500" />
+                  <span>Skip Question</span>
+                </button>
+
+                <button
+                  disabled={isEvaluating}
+                  onClick={handleNextQuestion}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm disabled:opacity-50 transition-all"
+                >
+                  {isEvaluating ? (
+                    <>
+                      <Sparkles className="w-4 h-4 animate-spin" /> Evaluating...
+                    </>
+                  ) : currentQuestionIndex === SAMPLE_QUESTIONS.length - 1 ? (
+                    'Submit & Evaluate Interview'
+                  ) : (
+                    <>
+                      Next Question <ChevronRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -506,10 +611,49 @@ export const AiMockInterview: React.FC = () => {
                 <span className="font-bold text-blue-600 text-sm">
                   Question {currentQuestionIndex + 1} of {SAMPLE_QUESTIONS.length}
                 </span>
-                <span className="px-3 py-1 rounded-full text-xs font-bold uppercase bg-slate-100 text-slate-700">
-                  {SAMPLE_QUESTIONS[currentQuestionIndex].difficulty}
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (autoVoice && 'speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                        setIsAiSpeaking(false);
+                      }
+                      setAutoVoice(!autoVoice);
+                    }}
+                    className={`px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 transition-all ${
+                      autoVoice ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-500'
+                    }`}
+                    title="Toggle auto voice speaking"
+                  >
+                    {autoVoice ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                    <span>AI Voice: {autoVoice ? 'ON' : 'MUTED'}</span>
+                  </button>
+                  <span className="px-3 py-1 rounded-full text-xs font-bold uppercase bg-slate-100 text-slate-700">
+                    {SAMPLE_QUESTIONS[currentQuestionIndex].difficulty}
+                  </span>
+                </div>
               </div>
+
+              {isAiSpeaking && (
+                <div className="mb-3 px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs font-bold flex items-center justify-between animate-pulse">
+                  <span className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-ping" />
+                    🎙️ AI Interviewer is asking this question aloud...
+                  </span>
+                  <button
+                    onClick={() => {
+                      if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                        setIsAiSpeaking(false);
+                      }
+                    }}
+                    className="text-[11px] underline text-blue-700 hover:text-blue-900 ml-2"
+                  >
+                    Stop Voice
+                  </button>
+                </div>
+              )}
 
               <div className="flex items-start justify-between gap-3">
                 <h3 className="text-lg font-bold text-slate-900 leading-snug">
@@ -517,7 +661,7 @@ export const AiMockInterview: React.FC = () => {
                 </h3>
                 <button
                   type="button"
-                  onClick={handleReadQuestionAloud}
+                  onClick={() => handleReadQuestionAloud(currentQuestionIndex)}
                   title="Listen to question"
                   className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors shrink-0"
                 >
