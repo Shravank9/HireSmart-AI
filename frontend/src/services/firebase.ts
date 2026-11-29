@@ -73,6 +73,11 @@ export async function sendFirebasePhoneOtp(
   containerId: string = 'recaptcha-container'
 ): Promise<ConfirmationResult> {
   const verifier = setupRecaptcha(containerId);
+  try {
+    await verifier.render();
+  } catch (renderErr) {
+    console.warn('reCAPTCHA render notice:', renderErr);
+  }
   const confirmationResult = await signInWithPhoneNumber(auth, phoneNumberE164, verifier);
   currentConfirmationResult = confirmationResult;
   return confirmationResult;

@@ -465,15 +465,18 @@ export function App() {
     } catch (err: any) {
       console.error('Firebase Phone Auth error:', err);
       const code = err?.code || '';
+      let errMsg = err?.message || 'Failed to send SMS code. Please try again.';
       if (code === 'auth/operation-not-allowed') {
-        setPhoneOtpMessage({ type: 'error', text: 'Phone authentication is not enabled in Firebase. Please enable Phone in Firebase Console.' });
+        errMsg = 'Phone authentication is not enabled in Firebase Console. Please enable it.';
       } else if (code === 'auth/invalid-phone-number') {
-        setPhoneOtpMessage({ type: 'error', text: 'Invalid phone format. Please check country code & number.' });
+        errMsg = 'Invalid phone format. Please check country code & number.';
       } else if (code === 'auth/too-many-requests') {
-        setPhoneOtpMessage({ type: 'error', text: 'Too many attempts. Please wait a moment before trying again.' });
-      } else {
-        setPhoneOtpMessage({ type: 'error', text: err?.message || 'Failed to send SMS code. Please try again.' });
+        errMsg = 'Too many requests from this device. Google asks to wait a few minutes.';
+      } else if (code === 'auth/unauthorized-domain') {
+        errMsg = 'Domain authorization updating. Please refresh the page in 30 seconds and try again.';
       }
+      setPhoneOtpMessage({ type: 'error', text: errMsg });
+      setAuthError(errMsg);
     } finally {
       setPhoneOtpLoading(false);
     }
@@ -1828,6 +1831,14 @@ export function App() {
                                 </button>
                               )}
                             </div>
+
+                            {/* Status message when OTP not yet sent */}
+                            {phoneOtpMessage && !isPhoneOtpSent && !isPhoneVerified && (
+                              <div className={`mt-2 p-2.5 rounded-xl text-xs flex items-center gap-2 ${phoneOtpMessage.type === 'error' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}`}>
+                                <AlertCircle className="w-4 h-4 shrink-0" />
+                                <span>{phoneOtpMessage.text}</span>
+                              </div>
+                            )}
 
                             {/* Option to show OTP input if already sent */}
                             {!isPhoneOtpSent && !isPhoneVerified && (
