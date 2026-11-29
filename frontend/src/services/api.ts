@@ -39,6 +39,9 @@ export const api = {
   // Authentication
   register: (data: any) => apiClient.post('/auth/register', data),
   login: (data: any) => apiClient.post('/auth/login', data),
+  sendLoginOtp: (email: string) => apiClient.post('/auth/send-login-otp', { email }),
+  verifyLoginOtp: (email: string, otpCode: string) => apiClient.post('/auth/verify-login-otp', { email, otpCode }),
+  loginWithGoogle: (credential: string, role?: string) => apiClient.post('/auth/google', { credential, role }),
   verifyOtp: (data: any) => apiClient.post('/auth/verify-otp', data),
   forgotPassword: (email: string) => apiClient.post('/auth/forgot-password', { email }),
   resetPassword: (data: { email: string; otpCode: string; newPassword: string }) => apiClient.post('/auth/reset-password', data),

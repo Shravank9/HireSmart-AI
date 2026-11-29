@@ -131,6 +131,13 @@ export function App() {
   const [authError, setAuthError] = useState('');
   const [authSuccess, setAuthSuccess] = useState('');
 
+  // Passwordless Login with OTP
+  const [loginWithOtpMode, setLoginWithOtpMode] = useState<boolean>(false);
+  const [loginOtpDispatched, setLoginOtpDispatched] = useState<boolean>(false);
+  const [loginOtpCode, setLoginOtpCode] = useState<string>('');
+
+  const GOOGLE_CLIENT_ID = '745298904902-csntlafn49a7dfsteloqqtkrpgbumefo.apps.googleusercontent.com';
+
   // App Data (Initialized with standard active opportunities & persistent storage)
   const [jobs, setJobs] = useState<Job[]>(DEMO_JOBS);
   const [resumes, setResumes] = useState<Resume[]>(() => {
@@ -301,6 +308,113 @@ export function App() {
 
     loadAllJobs();
   }, []);
+
+  // Initialize Google Sign-In with official Google Identity Services
+  useEffect(() => {
+    if (activeTab !== 'auth' || authRole === 'ADMIN' || isOtpStep) return;
+
+    const initGoogle = () => {
+      const g = (window as any).google;
+      if (g?.accounts?.id) {
+        g.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleAuthResponse
+        });
+
+        const container = document.getElementById('google-signin-btn-container');
+        if (container) {
+          container.innerHTML = '';
+          g.accounts.id.renderButton(container, {
+            theme: 'outline',
+            size: 'large',
+            width: '100%',
+            text: isRegisterMode ? 'signup_with' : 'signin_with',
+            shape: 'rectangular',
+            logo_alignment: 'left'
+          });
+        }
+      }
+    };
+
+    const timer = setTimeout(initGoogle, 200);
+    return () => clearTimeout(timer);
+  }, [activeTab, isRegisterMode, authRole, isOtpStep, loginWithOtpMode]);
+
+  const handleGoogleAuthResponse = async (response: any) => {
+    if (!response?.credential) return;
+    setAuthLoading(true);
+    setAuthError('');
+    setAuthSuccess('');
+    try {
+      const res = await api.loginWithGoogle(response.credential, authRole);
+      const data = res.data;
+      if (data && data.token) {
+        const user: User = {
+          id: data.userId || data.id,
+          email: data.email,
+          fullName: data.fullName || 'Google User',
+          role: data.role || authRole,
+          avatarUrl: data.avatarUrl,
+          isVerified: true,
+          status: 'ACTIVE'
+        };
+        loginUser(data.token, user);
+      }
+    } catch (err: any) {
+      setAuthError(err.response?.data?.error || err.message || 'Google Sign-In failed.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSendLoginOtp = async () => {
+    if (!email || !email.includes('@')) {
+      setAuthError('Please enter a valid email address first.');
+      return;
+    }
+    setAuthLoading(true);
+    setAuthError('');
+    setAuthSuccess('');
+    try {
+      await api.sendLoginOtp(email.trim().toLowerCase());
+      setLoginOtpDispatched(true);
+      setAuthSuccess(`Login verification code sent to ${email}. Check your inbox & spam folder.`);
+    } catch (err: any) {
+      setAuthError(err.response?.data?.error || 'Failed to dispatch login code.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleVerifyLoginOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !loginOtpCode || loginOtpCode.length !== 6) {
+      setAuthError('Please enter your email and the 6-digit login code.');
+      return;
+    }
+    setAuthLoading(true);
+    setAuthError('');
+    try {
+      const res = await api.verifyLoginOtp(email.trim().toLowerCase(), loginOtpCode.trim());
+      const data = res.data;
+      if (data && data.token) {
+        const user: User = {
+          id: data.userId || data.id,
+          email: data.email,
+          fullName: data.fullName || 'User',
+          role: data.role || authRole,
+          avatarUrl: data.avatarUrl,
+          isVerified: true,
+          status: 'ACTIVE'
+        };
+        loginUser(data.token, user);
+      }
+    } catch (err: any) {
+      setAuthError(err.response?.data?.error || 'Invalid or expired login code.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
 
   // Form Submit
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -1002,7 +1116,7 @@ export function App() {
                     <div className="flex border-b border-slate-200 mb-5 text-sm font-bold">
                       <button
                         type="button"
-                        onClick={() => { setIsRegisterMode(false); setAuthError(''); }}
+                        onClick={() => { setIsRegisterMode(false); setAuthError(''); setAuthSuccess(''); }}
                         className={`flex-1 pb-3 text-center border-b-2 transition-all ${
                           !isRegisterMode ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
                         }`}
@@ -1011,7 +1125,7 @@ export function App() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => { setIsRegisterMode(true); setAuthError(''); }}
+                        onClick={() => { setIsRegisterMode(true); setAuthError(''); setAuthSuccess(''); }}
                         className={`flex-1 pb-3 text-center border-b-2 transition-all ${
                           isRegisterMode ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
                         }`}
@@ -1021,8 +1135,93 @@ export function App() {
                     </div>
                   )}
 
-                  {/* Form */}
-                  <form onSubmit={handleAuthSubmit} className="space-y-4 text-sm">
+                  {/* Sign In Method Toggle: Password vs OTP (when signing in) */}
+                  {!isRegisterMode && authRole !== 'ADMIN' && (
+                    <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl mb-4 text-xs font-bold text-slate-600">
+                      <button
+                        type="button"
+                        onClick={() => { setLoginWithOtpMode(false); setAuthError(''); setAuthSuccess(''); }}
+                        className={`py-2 rounded-lg transition-all ${
+                          !loginWithOtpMode ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        🔑 Password Sign In
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setLoginWithOtpMode(true); setAuthError(''); setAuthSuccess(''); }}
+                        className={`py-2 rounded-lg transition-all ${
+                          loginWithOtpMode ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        📱 Sign In with OTP
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Passwordless OTP Login Form */}
+                  {!isRegisterMode && loginWithOtpMode && authRole !== 'ADMIN' ? (
+                    <form onSubmit={handleVerifyLoginOtp} className="space-y-4 text-sm">
+                      <div>
+                        <label className="block font-semibold text-slate-700 mb-1 text-sm">
+                          {authRole === 'RECRUITER' ? 'Work Email Address *' : 'Email Address *'}
+                        </label>
+                        <input
+                          type="email" required value={email}
+                          placeholder={authRole === 'RECRUITER' ? 'recruiter@company.com' : 'candidate@email.com'}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                        />
+                      </div>
+
+                      {!loginOtpDispatched ? (
+                        <button
+                          type="button"
+                          onClick={handleSendLoginOtp}
+                          disabled={authLoading || !email}
+                          className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                        >
+                          {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                          <span>Send 6-Digit Login Code</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <div className="space-y-3 pt-1">
+                          <div>
+                            <div className="flex items-center justify-between mb-1">
+                              <label className="block font-semibold text-slate-700 text-sm">Enter 6-Digit Code *</label>
+                              <button
+                                type="button"
+                                onClick={handleSendLoginOtp}
+                                disabled={authLoading}
+                                className="text-xs text-blue-600 hover:text-blue-700 font-bold"
+                              >
+                                Resend Code
+                              </button>
+                            </div>
+                            <input
+                              type="text" maxLength={6} required value={loginOtpCode}
+                              placeholder="••••••"
+                              onChange={(e) => setLoginOtpCode(e.target.value)}
+                              className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-slate-900 bg-white text-center font-mono font-bold tracking-widest text-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            />
+                          </div>
+
+                          <button
+                            type="submit"
+                            disabled={authLoading || loginOtpCode.length !== 6}
+                            className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                          >
+                            {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                            <span>Verify & Sign In</span>
+                            <ArrowRight className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
+                    </form>
+                  ) : (
+                    /* Standard Password / Registration Form */
+                    <form onSubmit={handleAuthSubmit} className="space-y-4 text-sm">
                     
                     {/* SEEKER REGISTRATION FIELDS */}
                     {isRegisterMode && authRole === 'CANDIDATE' && (
@@ -1230,7 +1429,20 @@ export function App() {
                       <ArrowRight className="w-4 h-4" />
                     </button>
 
-                  </form>
+                    </form>
+                  )}
+
+                  {/* Google 1-Click Sign In (Official Google Identity Services) */}
+                  {authRole !== 'ADMIN' && (
+                    <div className="mt-5 pt-4 border-t border-slate-200">
+                      <div className="relative flex py-2 items-center justify-center">
+                        <div className="flex-grow border-t border-slate-200"></div>
+                        <span className="flex-shrink mx-3 text-slate-400 text-xs font-semibold uppercase tracking-wider">or continue with</span>
+                        <div className="flex-grow border-t border-slate-200"></div>
+                      </div>
+                      <div id="google-signin-btn-container" className="flex justify-center w-full min-h-[44px] mt-2"></div>
+                    </div>
+                  )}
                 </div>
               )}
 
