@@ -249,9 +249,32 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
             ))}
           </div>
         ) : (
-          <div className="text-center py-10 px-4 bg-purple-50/40 rounded-2xl border border-dashed border-purple-200">
-            <p className="text-sm font-bold text-slate-700">No active job vacancies posted yet</p>
-            <p className="text-xs text-slate-500 mt-1">Real job postings by recruiters will automatically appear here once posted.</p>
+          <div className="text-center py-12 px-6 bg-gradient-to-b from-blue-50/40 to-slate-50 rounded-2xl border border-dashed border-blue-200 space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center shadow-sm">
+              <Briefcase className="w-7 h-7" />
+            </div>
+            <div className="max-w-md mx-auto space-y-1">
+              <h3 className="text-base font-bold text-slate-800">No New Vacancies Posted Yet</h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Recruiters are onboarding. In the meantime, upload your resume to unlock real-time AI scoring and practice mock interviews!
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                onClick={onOpenUpload}
+                className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition-all flex items-center gap-2"
+              >
+                <FileText className="w-4 h-4" />
+                <span>Upload Resume &amp; Get AI Score</span>
+              </button>
+              <button
+                onClick={onOpenMockInterview}
+                className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs shadow-sm transition-all flex items-center gap-2"
+              >
+                <Video className="w-4 h-4 text-purple-600" />
+                <span>Practice AI Mock Interview</span>
+              </button>
+            </div>
           </div>
         )}
       </div>
