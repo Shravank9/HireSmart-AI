@@ -108,19 +108,39 @@ export const AiMockInterview: React.FC = () => {
       const qText = SAMPLE_QUESTIONS[qIdx]?.question;
       if (!qText) return;
 
-      const utterance = new SpeechSynthesisUtterance(qText);
+      const utterance = new SpeechSynthesisUtterance(`Question ${qIdx + 1}: ${qText}`);
       utterance.rate = 0.95;
       utterance.pitch = 1.0;
 
-      const voices = window.speechSynthesis.getVoices();
-      const preferred = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Female') || v.name.includes('Samantha')));
-      if (preferred) utterance.voice = preferred;
+      const speakWithBestVoice = () => {
+        const voices = window.speechSynthesis.getVoices();
+        const preferred = voices.find(v => 
+          v.lang.startsWith('en') && (
+            v.name.includes('Google') || 
+            v.name.includes('Natural') || 
+            v.name.includes('Female') || 
+            v.name.includes('Samantha') || 
+            v.name.includes('Jenny')
+          )
+        ) || voices.find(v => v.lang.startsWith('en'));
 
-      utterance.onstart = () => setIsAiSpeaking(true);
-      utterance.onend = () => setIsAiSpeaking(false);
-      utterance.onerror = () => setIsAiSpeaking(false);
+        if (preferred) utterance.voice = preferred;
 
-      window.speechSynthesis.speak(utterance);
+        utterance.onstart = () => setIsAiSpeaking(true);
+        utterance.onend = () => setIsAiSpeaking(false);
+        utterance.onerror = () => setIsAiSpeaking(false);
+
+        window.speechSynthesis.speak(utterance);
+      };
+
+      if (window.speechSynthesis.getVoices().length === 0) {
+        window.speechSynthesis.onvoiceschanged = () => {
+          speakWithBestVoice();
+          window.speechSynthesis.onvoiceschanged = null;
+        };
+      } else {
+        speakWithBestVoice();
+      }
     }
   };
 
@@ -251,7 +271,8 @@ export const AiMockInterview: React.FC = () => {
         .map((ans, idx) => `Question ${idx + 1}: ${SAMPLE_QUESTIONS[idx]?.question || ''}\nAnswer: ${ans || 'No response recorded'}`)
         .join('\n\n');
       
-      const realEvaluation = await api.evaluateInterview(transcript);
+      const res = await api.evaluateInterview(transcript);
+      const realEvaluation: any = res?.data;
       if (realEvaluation && (realEvaluation.overallScore !== undefined || realEvaluation.technicalScore !== undefined)) {
         setEvaluationReport(realEvaluation);
         setIsEvaluating(false);
@@ -261,7 +282,7 @@ export const AiMockInterview: React.FC = () => {
       console.warn("Backend Gemini evaluation notice (fallback activated):", err);
     }
 
-    await new Promise(r => setTimeout(r, 1000));
+    await new Promise(r => setTimeout(r, 800));
 
     // Accurate realistic evaluation for skipped vs answered responses
     const cleanAnswers = allAnswers.filter(ans => {
@@ -275,21 +296,21 @@ export const AiMockInterview: React.FC = () => {
     const totalWords = cleanAnswers.join(' ').split(/\s+/).filter(Boolean).length;
 
     if (answeredCount === 0 || totalWords < 12) {
-      // Candidate skipped all questions or provided zero technical answers!
+      // Candidate skipped questions or provided zero technical answers! Strictly FAIL (5%)
       setEvaluationReport({
-        technicalScore: 10,
-        clarityScore: 15,
-        relevanceScore: 10,
-        overallScore: 12,
+        technicalScore: 5,
+        clarityScore: 5,
+        relevanceScore: 5,
+        overallScore: 5,
         strengths: [
-          "Successfully joined the AI mock interview session"
+          "Candidate joined the AI mock interview session but did not submit technical answers."
         ],
         areasForImprovement: [
           "All technical questions were skipped or left incomplete",
-          "Must answer questions verbally or in writing to demonstrate domain engineering skills",
+          "Must provide verbal or written explanations to demonstrate domain engineering skills",
           "Explain architecture patterns, error handling, and trade-offs to receive a passing score"
         ],
-        summary: "Session Incomplete (12% Overall Score). The candidate skipped the technical questions without providing explanations. To receive an accurate passing score, please answer each technical question verbally or in writing."
+        summary: "Session Incomplete (5% Overall Score): The candidate skipped the technical questions without providing explanations. In accordance with technical interview guidelines, a failing score has been assigned for unanswered questions."
       });
       setIsEvaluating(false);
       return;
