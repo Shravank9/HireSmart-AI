@@ -46,6 +46,30 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
     ? Math.round(applications[0].matchScore) 
     : (resumes.length > 0 ? 85 : 0);
 
+  // Real Dynamic Profile Completion Calculation (Not Fake/Hardcoded)
+  let calculatedScore = 0;
+  if (currentUser?.fullName && currentUser?.email) calculatedScore += 25; // Basic registration info
+  if (currentUser?.phone) calculatedScore += 15; // Phone number connected
+  if (resumes && resumes.length > 0) calculatedScore += 30; // Resume uploaded to Cloudflare R2
+  
+  try {
+    const extraDataStr = localStorage.getItem('hiresmart_candidate_extra_profile');
+    if (extraDataStr) {
+      const extraData = JSON.parse(extraDataStr);
+      if (extraData.college || extraData.degree) calculatedScore += 10;
+      if (extraData.skills && extraData.skills.length > 0) calculatedScore += 10;
+      if ((extraData.projects && extraData.projects.length > 0) || (extraData.experiences && extraData.experiences.length > 0)) calculatedScore += 10;
+    }
+  } catch (e) {
+    // fallback
+  }
+
+  const profileCompletion = Math.min(100, Math.max(calculatedScore, currentUser ? 25 : 0));
+  const dashOffset = Math.round(138.23 * (1 - profileCompletion / 100));
+  const gaugeColor = profileCompletion >= 80 ? '#10b981' : profileCompletion >= 50 ? '#2563eb' : '#f59e0b';
+  const gaugeTextColor = profileCompletion >= 80 ? 'text-emerald-600' : profileCompletion >= 50 ? 'text-blue-600' : 'text-amber-500';
+  const gaugeLabel = profileCompletion >= 80 ? 'Ready to Apply' : profileCompletion >= 50 ? 'Profile in Progress' : 'Action Needed';
+
   return (
     <div className="space-y-7 animate-fade-in max-w-6xl mx-auto">
       
@@ -144,20 +168,38 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
           </div>
         </div>
 
-        {/* Card 4: Complete Your Profile (Circular Progress Ring) */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex items-center justify-between">
+        {/* Card 4: Complete Your Profile (Dynamic Real Progress Ring) */}
+        <div 
+          onClick={onOpenUpload}
+          className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all cursor-pointer flex items-center justify-between"
+          title="Click to complete your profile & upload resume"
+        >
           <div>
             <span className="text-xs font-bold text-slate-500 block">Complete</span>
             <span className="text-xs font-bold text-slate-900 block">Your Profile</span>
-            <span className="text-[11px] text-emerald-600 font-bold block mt-1">Ready to Apply</span>
+            <span className={`text-[11px] font-bold block mt-1 ${gaugeTextColor}`}>
+              {gaugeLabel}
+            </span>
           </div>
-          {/* Circular Progress Gauge */}
+          {/* Dynamic Circular Progress Gauge */}
           <div className="relative w-14 h-14 flex items-center justify-center">
             <svg className="w-14 h-14 transform -rotate-90">
               <circle cx="28" cy="28" r="22" stroke="#e2e8f0" strokeWidth="4" fill="transparent" />
-              <circle cx="28" cy="28" r="22" stroke="#10b981" strokeWidth="4" fill="transparent" strokeDasharray="138" strokeDashoffset="0" strokeLinecap="round" />
+              <circle 
+                cx="28" 
+                cy="28" 
+                r="22" 
+                stroke={gaugeColor} 
+                strokeWidth="4" 
+                fill="transparent" 
+                strokeDasharray="138" 
+                strokeDashoffset={dashOffset} 
+                strokeLinecap="round" 
+              />
             </svg>
-            <span className="absolute text-xs font-black text-slate-900">100%</span>
+            <span className="absolute text-xs font-black text-slate-900">
+              {profileCompletion}%
+            </span>
           </div>
         </div>
 
