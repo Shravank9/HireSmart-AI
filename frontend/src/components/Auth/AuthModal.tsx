@@ -202,7 +202,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setSuccessMsg('Email verified! You can now sign in.');
       }
     } catch (err: any) {
-      setOtpError(err.response?.data?.error || 'Invalid OTP. For demo, enter 123456.');
+      setOtpError(err.response?.data?.error || 'Invalid or expired OTP. Please check your email and try again.');
     }
     setIsLoading(false);
   };
@@ -379,7 +379,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <input
                     type="text" maxLength={6} required value={forgotOtp}
                     onChange={(e) => setForgotOtp(e.target.value)}
-                    placeholder="Enter 6-digit code (demo: 123456)"
+                    placeholder="Enter 6-digit code"
                     className="w-full text-center tracking-widest text-lg font-mono font-bold py-3 rounded-xl bg-slate-950 border border-slate-700 text-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
@@ -417,16 +417,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <div className="w-14 h-14 rounded-2xl bg-purple-500/20 text-purple-400 flex items-center justify-center mx-auto mb-2">
               <Mail className="w-7 h-7 animate-bounce" />
             </div>
-            <h3 className="text-lg font-bold text-white">Verify Your Email (Brevo OTP)</h3>
+            <h3 className="text-lg font-bold text-white">Verify Your Email</h3>
             <p className="text-xs text-slate-400 max-w-sm mx-auto">
-              We dispatched a 6-digit verification code to <strong>{pendingEmail || email}</strong> via Brevo SMTP.
+              We dispatched a 6-digit verification code to <strong>{pendingEmail || email}</strong>.
             </p>
 
             <form onSubmit={handleVerifyOtp} className="space-y-4 mt-4">
               <div className="max-w-xs mx-auto">
                 <input
                   type="text" maxLength={6} required
-                  placeholder="Enter 6-digit OTP (e.g. 123456)"
+                  placeholder="Enter 6-digit OTP"
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value)}
                   className="w-full text-center tracking-widest text-lg font-mono font-bold py-3 rounded-xl bg-slate-950 border border-slate-700 text-purple-300 focus:outline-none focus:ring-2 focus:ring-purple-500"
