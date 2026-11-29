@@ -40,7 +40,7 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
   const [attachedResume, setAttachedResume] = useState<Resume | null>(null);
   const [isAttaching, setIsAttaching] = useState(false);
 
-  const ALL_SKILLS = ['All', 'Java 25', 'Spring Boot', 'React.js', 'Python', 'MySQL', 'Docker', 'Microservices'];
+  const ALL_SKILLS = ['All', 'Java', 'Python', 'React.js', 'Spring Boot', 'Node.js', 'SQL', 'AWS', 'Docker', 'Microservices'];
 
   const approvedJobs = useMemo(() => {
     return jobs.filter(j => j.status === 'ACTIVE' || j.approvalStatus === 'APPROVED' || !j.approvalStatus);

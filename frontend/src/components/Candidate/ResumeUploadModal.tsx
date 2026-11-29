@@ -69,7 +69,7 @@ export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
                 candidateName: a.candidateName || file.name.replace(/\.[^/.]+$/, ""),
                 contactInfo: a.contactInfo || 'candidate@hiresmart.ai',
                 summary: a.summary || 'Accomplished software engineer with comprehensive expertise.',
-                technicalSkills: a.technicalSkills || ['Java 25', 'Spring Boot', 'React.js', 'MySQL'],
+                technicalSkills: a.technicalSkills || ['Java', 'Spring Boot', 'React.js', 'MySQL'],
                 softSkills: a.softSkills || ['System Design', 'Agile Collaboration', 'Problem Solving'],
                 educationSummary: a.educationSummary || 'Degree in Computer Science / Engineering',
                 experienceSummary: a.experienceSummary || 'Demonstrated industry experience building scalable software.',
@@ -97,7 +97,7 @@ export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
         storageUrl: finalStorageUrl,
         fileSize: file.size,
         contentType: file.type || 'application/pdf',
-        extractedText: `Candidate Resume parsed for: ${file.name}\nSkills: Java 25, Spring Boot, Spring Security, MySQL, React.js, Tailwind CSS, Docker, REST APIs.\nExperience: Software Engineer building full-stack applications.`,
+        extractedText: `Candidate Resume parsed for: ${file.name}\nSkills: Java, Spring Boot, Spring Security, MySQL, React.js, Tailwind CSS, Docker, REST APIs.\nExperience: Software Engineer building full-stack applications.`,
         uploadTimestamp: new Date().toISOString()
       };
 
@@ -111,7 +111,7 @@ export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
         candidateName: 'Alex Johnson',
         contactInfo: 'alex.johnson@email.com • (555) 234-5678',
         summary: 'Accomplished software engineer with comprehensive expertise in Java Spring Boot backend microservices and React modern web applications.',
-        technicalSkills: ['Java 25', 'Spring Boot', 'Spring Data JPA', 'Spring Security', 'React.js', 'Tailwind CSS', 'MySQL', 'Docker', 'REST APIs'],
+        technicalSkills: ['Java', 'Spring Boot', 'Spring Data JPA', 'Spring Security', 'React.js', 'Tailwind CSS', 'MySQL', 'Docker', 'REST APIs'],
         softSkills: ['System Design', 'Agile Collaboration', 'Technical Leadership', 'Problem Solving'],
         educationSummary: 'B.S. in Computer Science from UC Berkeley (GPA 3.8/4.0)',
         experienceSummary: '5+ years building distributed Java microservices and React single-page applications at Apex Solutions.',
