@@ -1487,10 +1487,6 @@ export function App() {
                     </div>
                   </div>
                 </div>
-
-                <div className="relative z-10 text-[11px] text-blue-200 font-medium">
-                  Simple • Clean • Fast
-                </div>
               </div>
 
               {/* RIGHT FORM PANEL (Exact Match to Blueprint Screens 2 & 3) */}
