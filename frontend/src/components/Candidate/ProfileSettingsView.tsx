@@ -66,59 +66,21 @@ const STORAGE_KEY = 'hiresmart_candidate_extra_profile';
 export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ currentUser }) => {
   const [activeSubTab, setActiveSubTab] = useState<'profile' | 'settings' | 'security'>('profile');
   const [isEditing, setIsEditing] = useState(false);
-  const [fullName, setFullName] = useState(currentUser?.fullName || 'Vamshi Ambatipudi');
-  const [phone, setPhone] = useState('+91 98765 43210');
-  const [location, setLocation] = useState('Hyderabad, India');
-  const [college, setCollege] = useState('CMR Technical Campus (CMRTC), Hyderabad');
-  const [degree, setDegree] = useState('B.Tech - Artificial Intelligence & Machine Learning');
+  const [fullName, setFullName] = useState(currentUser?.fullName || '');
+  const [phone, setPhone] = useState(currentUser?.phone || '');
+  const [location, setLocation] = useState('India');
+  const [college, setCollege] = useState('');
+  const [degree, setDegree] = useState('');
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  // Profile Skills, Projects, Experiences, Certificates, Achievements
-  const [skills, setSkills] = useState<string[]>([
-    'Python', 'Java', 'React', 'TypeScript', 'Spring Boot', 'MySQL', 'Machine Learning', 'Git', 'Docker'
-  ]);
+  // Profile Skills, Projects, Experiences, Certificates, Achievements (Clean Production Defaults)
+  const [skills, setSkills] = useState<string[]>([]);
   const [newSkillInput, setNewSkillInput] = useState('');
 
-  const [projects, setProjects] = useState<ProjectItem[]>([
-    {
-      id: 'proj-1',
-      title: 'HireSmart AI - Intelligent Recruitment Platform',
-      tech: 'React, Spring Boot, MySQL, Cloudflare R2',
-      description: 'End-to-end recruitment platform with explainable AI resume scoring, interactive video mock interviews, and multi-tenant recruiter portals.',
-      githubUrl: 'https://github.com/Shravank9/HireSmart-AI',
-      liveUrl: 'https://hiresmart-ai.vercel.app'
-    }
-  ]);
-
-  const [experiences, setExperiences] = useState<ExperienceItem[]>([
-    {
-      id: 'exp-1',
-      role: 'Software Development Engineering Intern',
-      company: 'Tech Solutions India',
-      duration: 'May 2025 - Jul 2025',
-      location: 'Hyderabad, India',
-      description: 'Built high-performance microservices, optimized database query plans, and integrated real-time notification streams.'
-    }
-  ]);
-
-  const [certificates, setCertificates] = useState<CertificateItem[]>([
-    {
-      id: 'cert-1',
-      name: 'AWS Certified Cloud Practitioner',
-      issuer: 'Amazon Web Services',
-      issueDate: '2025',
-      credentialUrl: 'https://aws.amazon.com/verification'
-    }
-  ]);
-
-  const [achievements, setAchievements] = useState<AchievementItem[]>([
-    {
-      id: 'ach-1',
-      title: '1st Place Winner - State AI & Web Hackathon',
-      year: '2025',
-      description: 'Competed among 150+ teams to develop an explainable machine learning grading algorithm in 36 hours.'
-    }
-  ]);
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
+  const [certificates, setCertificates] = useState<CertificateItem[]>([]);
+  const [achievements, setAchievements] = useState<AchievementItem[]>([]);
 
   // Modal / Form toggle states
   const [showAddProject, setShowAddProject] = useState(false);
