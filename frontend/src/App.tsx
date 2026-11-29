@@ -341,20 +341,28 @@ export function App() {
     loadAllJobs();
   }, []);
 
-  // Fetch pending jobs when Admin logs in or opens the admin dashboard
+  // Fetch all admin data (jobs, users, companies) when Admin logs in or opens the admin dashboard
   useEffect(() => {
     if (currentUser?.role === 'ADMIN') {
-      const fetchAdminJobs = async () => {
+      const fetchAdminData = async () => {
         try {
-          // Fetch ALL jobs (pending + approved + rejected) for admin view
-          const [pendingRes, allRes] = await Promise.allSettled([
+          const [pendingRes, allRes, usersRes, companiesRes] = await Promise.allSettled([
             api.getAdminPendingJobs(),
-            api.getAdminAllJobs()
+            api.getAdminAllJobs(),
+            api.getAdminUsers(),
+            api.getAdminCompanies()
           ]);
 
-          const map = new Map<number, Job>();
+          // Detect stale/fake local token (401/403 from backend)
+          const anyAuthError = [pendingRes, allRes, usersRes, companiesRes].some(
+            r => r.status === 'rejected' && (r.reason?.response?.status === 401 || r.reason?.response?.status === 403)
+          );
+          if (anyAuthError && allRes.status === 'rejected' && usersRes.status === 'rejected') {
+            showToast('Admin session expired or missing valid JWT. Please logout and sign in again.', 'error');
+            return;
+          }
 
-          // Merge all jobs from backend into state
+          const map = new Map<number, Job>();
           if (allRes.status === 'fulfilled' && allRes.value.data && Array.isArray(allRes.value.data)) {
             allRes.value.data.forEach((j: any) => {
               map.set(j.id, {
@@ -383,11 +391,19 @@ export function App() {
               return Array.from(merged.values());
             });
           }
+
+          if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value.data)) {
+            setAdminUsers(usersRes.value.data);
+          }
+
+          if (companiesRes.status === 'fulfilled' && Array.isArray(companiesRes.value.data)) {
+            setCompanies(companiesRes.value.data);
+          }
         } catch (err) {
-          console.warn("Could not fetch admin jobs:", err);
+          console.warn("Could not fetch admin dashboard data:", err);
         }
       };
-      fetchAdminJobs();
+      fetchAdminData();
     } else if (currentUser?.role === 'RECRUITER') {
       const fetchRecruiterJobs = async () => {
         try {
@@ -473,31 +489,17 @@ export function App() {
     const googleName = payload?.name || 'Google User';
     const googleAvatar = payload?.picture || '';
 
-    // 1. Direct Owner / SuperAdmin Google Sign In
-    if (googleEmail === 'hiresmartai22@gmail.com') {
-      const adminUser: User = {
-        id: 1,
-        email: 'hiresmartai22@gmail.com',
-        fullName: googleName || 'HireSmart SuperAdmin',
-        role: 'ADMIN',
-        avatarUrl: googleAvatar,
-        isVerified: true,
-        status: 'ACTIVE'
-      };
-      loginUser(`token-admin-google-${Date.now()}`, adminUser);
-      setAuthLoading(false);
-      return;
-    }
-
-    // 2. Check if this Google user has a saved role in localStorage
+    // 1. Check if this Google user has a saved role in localStorage
     const savedRoleStr = localStorage.getItem(`hiresmart_role_${googleEmail}`);
 
-    // 3. Try backend API call
+    // 2. Authenticate with backend to obtain a real JWT token
     let backendUser: User | null = null;
+    let backendToken: string | null = null;
     try {
       const res = await api.loginWithGoogle(response.credential, savedRoleStr || undefined);
       const data = res.data;
       if (data && data.token) {
+        backendToken = data.token;
         backendUser = {
           id: data.userId || data.id || Date.now(),
           email: data.email || googleEmail,
@@ -509,7 +511,7 @@ export function App() {
         };
       }
     } catch (err: any) {
-      console.warn("Backend Google auth call notice (continuing with client auth):", err);
+      console.warn("Backend Google auth call notice:", err);
     }
 
     const effectiveUser: User = backendUser || {
@@ -522,10 +524,16 @@ export function App() {
       status: 'ACTIVE'
     };
 
-    // SuperAdmin bypass
-    if (effectiveUser.email === 'hiresmartai22@gmail.com') {
+    if (!backendToken) {
+      showToast('Could not connect to backend authentication server. Please try again.', 'error');
+      setAuthLoading(false);
+      return;
+    }
+
+    // SuperAdmin / Owner Google Sign In
+    if (effectiveUser.email === 'hiresmartai22@gmail.com' || effectiveUser.role === 'ADMIN') {
       effectiveUser.role = 'ADMIN';
-      loginUser(`google-token-${Date.now()}`, effectiveUser);
+      loginUser(backendToken, effectiveUser);
       setAuthLoading(false);
       return;
     }
@@ -534,7 +542,7 @@ export function App() {
     const existingRole = localStorage.getItem(`hiresmart_role_${effectiveUser.email}`);
     if (existingRole === 'RECRUITER' || existingRole === 'CANDIDATE' || existingRole === 'ADMIN') {
       effectiveUser.role = existingRole as any;
-      loginUser(`google-token-${Date.now()}`, effectiveUser);
+      loginUser(backendToken, effectiveUser);
     } else {
       // First-time Google user: Always show "What are you looking for?" role selection tab!
       setPendingUser(effectiveUser);
@@ -670,34 +678,25 @@ export function App() {
       }
       return;
     } else {
-      // 1. DIRECT SUPERADMIN / OWNER CHECK: Instantly directs to SuperAdmin Dashboard
-      if (email.trim().toLowerCase() === 'hiresmartai22@gmail.com') {
-        const adminUser: User = {
-          id: 1,
-          email: 'hiresmartai22@gmail.com',
-          fullName: 'HireSmart SuperAdmin',
-          role: 'ADMIN',
-          isVerified: true,
-          status: 'ACTIVE'
-        };
-        loginUser(`token-admin-${Date.now()}`, adminUser);
-        setAuthLoading(false);
-        return;
-      }
-
-      // 2. Normal user login: Validate credentials, then require 2FA OTP
+      // Authenticate via backend to receive a real JWT token (including Admin)
       try {
         const res = await api.login({ email: email.trim().toLowerCase(), password });
         const data = res.data;
         if (data.token) {
           const user: User = data.user || {
-            id: data.id || Date.now(),
+            id: data.userId || data.id || Date.now(),
             email: data.email || email,
-            fullName: data.fullName || 'User',
+            fullName: data.fullName || email.split('@')[0],
             role: data.role || 'CANDIDATE',
             isVerified: true,
             status: 'ACTIVE'
           };
+          if (user.role === 'ADMIN' || user.email.toLowerCase() === 'hiresmartai22@gmail.com') {
+            user.role = 'ADMIN';
+            loginUser(data.token, user);
+            setAuthLoading(false);
+            return;
+          }
 
           // Password matched! Trigger 2FA step
           setPendingLoginData({ token: data.token, user });
