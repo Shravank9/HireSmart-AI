@@ -35,14 +35,16 @@ export const openResumeFile = (storageUrl?: string, filename?: string, candidate
     return;
   }
 
-  // 3. If it's a backend download endpoint on localhost:8080 or relative
+  // 3. If it's a backend download endpoint or relative
+  const backendBase = import.meta.env.VITE_BACKEND_URL || 'https://hiresmart-ai-backend-ygdi.onrender.com';
   if (storageUrl && storageUrl.startsWith('/api/resumes/download/')) {
-    window.open(`http://localhost:8080${storageUrl}`, '_blank');
+    window.open(`${backendBase}${storageUrl}`, '_blank');
     return;
   }
 
-  if (storageUrl && storageUrl.includes(':8080/api/resumes/download/')) {
-    window.open(storageUrl, '_blank');
+  if (storageUrl && (storageUrl.includes(':8080/api/resumes/download/') || storageUrl.includes('/api/resumes/download/'))) {
+    const cleanUrl = storageUrl.replace('http://localhost:8080', backendBase);
+    window.open(cleanUrl, '_blank');
     return;
   }
 
