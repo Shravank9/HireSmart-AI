@@ -1,6 +1,5 @@
 -- ===================================================================
 -- HireSmart AI — Production Initial Seed
--- Clean Database with Single Admin
 -- ===================================================================
 
 USE hiresmart_db;
