@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  X, 
-  ShieldCheck, 
-  Mail, 
-  Lock, 
-  User, 
-  Building, 
-  Phone, 
-  GraduationCap, 
-  Briefcase, 
-  Sparkles, 
-  CheckCircle2, 
+import {
+  X,
+  ShieldCheck,
+  Mail,
+  Lock,
+  User,
+  Building,
+  Phone,
+  GraduationCap,
+  Briefcase,
+  Sparkles,
+  CheckCircle2,
   AlertCircle,
   ArrowRight,
   ShieldAlert,
@@ -296,7 +296,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
       <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-8 shadow-2xl relative custom-scrollbar">
-        
+
         {/* Close Button */}
         <button
           onClick={onClose}
@@ -478,21 +478,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {/* Account Type Tabs */}
             <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-950 border border-slate-800 mb-5 text-xs font-bold">
               <button type="button" onClick={() => setSelectedRole('candidate')}
-                className={`py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
-                  selectedRole === 'candidate' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
-                }`}>
+                className={`py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all ${selectedRole === 'candidate' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                  }`}>
                 <User className="w-3.5 h-3.5" /> Job Seeker
               </button>
               <button type="button" onClick={() => setSelectedRole('recruiter')}
-                className={`py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
-                  selectedRole === 'recruiter' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
-                }`}>
+                className={`py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all ${selectedRole === 'recruiter' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                  }`}>
                 <Briefcase className="w-3.5 h-3.5" /> Recruiter
               </button>
               <button type="button" onClick={() => { setSelectedRole('admin'); setIsRegisterMode(false); }}
-                className={`py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
-                  selectedRole === 'admin' ? 'bg-pink-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
-                }`}>
+                className={`py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all ${selectedRole === 'admin' ? 'bg-pink-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                  }`}>
                 <ShieldCheck className="w-3.5 h-3.5" /> Admin
               </button>
             </div>
@@ -501,22 +498,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {selectedRole !== 'admin' && (
               <div className="flex justify-center gap-4 mb-4 text-xs font-bold">
                 <button type="button" onClick={() => { setIsRegisterMode(false); setErrorMsg(''); setSuccessMsg(''); }}
-                  className={`pb-1 border-b-2 transition-all ${
-                    !isRegisterMode ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500'
-                  }`}>
+                  className={`pb-1 border-b-2 transition-all ${!isRegisterMode ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500'
+                    }`}>
                   Sign In to Account
                 </button>
                 <button type="button" onClick={() => { setIsRegisterMode(true); setErrorMsg(''); setSuccessMsg(''); }}
-                  className={`pb-1 border-b-2 transition-all ${
-                    isRegisterMode ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500'
-                  }`}>
+                  className={`pb-1 border-b-2 transition-all ${isRegisterMode ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500'
+                    }`}>
                   Create New Account
                 </button>
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
-              
+
               {/* ======================================================== */}
               {/* 1. JOB SEEKER (CANDIDATE) REGISTRATION FIELDS             */}
               {/* ======================================================== */}
@@ -722,8 +717,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               >
                 {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>
-                  {isRegisterMode 
-                    ? `Register as ${selectedRole === 'recruiter' ? 'Recruiter' : 'Job Seeker'}` 
+                  {isRegisterMode
+                    ? `Register as ${selectedRole === 'recruiter' ? 'Recruiter' : 'Job Seeker'}`
                     : `Sign In as ${selectedRole === 'admin' ? 'SuperAdmin' : (selectedRole === 'recruiter' ? 'Recruiter' : 'Job Seeker')}`}
                 </span>
                 <ArrowRight className="w-4 h-4" />

@@ -43,7 +43,7 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
   const ALL_SKILLS = ['All', 'Java', 'Python', 'React.js', 'Spring Boot', 'Node.js', 'SQL', 'AWS', 'Docker', 'Microservices'];
 
   const approvedJobs = useMemo(() => {
-    return jobs.filter(j => j.status === 'ACTIVE' || j.approvalStatus === 'APPROVED' || !j.approvalStatus);
+    return jobs.filter(j => j.approvalStatus === 'APPROVED' && j.status === 'ACTIVE');
   }, [jobs]);
 
   const filteredJobs = useMemo(() => {

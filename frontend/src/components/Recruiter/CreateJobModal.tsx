@@ -54,8 +54,8 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
       maxSalary: parseFloat(maxSalary) || 1800000,
       currency: 'INR',
       requiredSkills: skills.length > 0 ? skills : ['Java', 'Spring Boot', 'REST APIs'],
-      status: 'ACTIVE',
-      approvalStatus: 'APPROVED',
+      status: 'PENDING',
+      approvalStatus: 'PENDING_APPROVAL',
       companyId: recruiterCompanyId,
       companyName: recruiterCompany,
       postedAt: new Date().toISOString()

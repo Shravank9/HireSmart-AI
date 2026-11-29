@@ -896,17 +896,38 @@ export function App() {
     } catch (e) { }
   };
 
-  const handleApproveJob = (jobId: number) => {
-    setJobs(prev => prev.map(j => j.id === jobId ? { ...j, approvalStatus: 'APPROVED' } : j));
+  const handleApproveJob = async (jobId: number) => {
+    setJobs(prev => prev.map(j => j.id === jobId ? { ...j, approvalStatus: 'APPROVED' as const, status: 'ACTIVE' as const } : j));
+    try {
+      const currentStored: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
+      const updated = currentStored.map(j => j.id === jobId ? { ...j, approvalStatus: 'APPROVED' as const, status: 'ACTIVE' as const } : j);
+      localStorage.setItem('hiresmart_custom_jobs', JSON.stringify(updated));
+    } catch { }
+    try {
+      await api.approveJob(jobId);
+    } catch (e) {
+      console.warn("Backend approveJob notice:", e);
+    }
     showToast('Job vacancy APPROVED and published to seekers!');
   };
 
-  const handleRejectJob = (jobId: number) => {
-    setJobs(prev => prev.map(j => j.id === jobId ? { ...j, approvalStatus: 'REJECTED' } : j));
+  const handleRejectJob = async (jobId: number) => {
+    setJobs(prev => prev.map(j => j.id === jobId ? { ...j, approvalStatus: 'REJECTED' as const, status: 'REJECTED' as const } : j));
+    try {
+      const currentStored: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
+      const updated = currentStored.map(j => j.id === jobId ? { ...j, approvalStatus: 'REJECTED' as const, status: 'REJECTED' as const } : j);
+      localStorage.setItem('hiresmart_custom_jobs', JSON.stringify(updated));
+    } catch { }
+    try {
+      await api.rejectJob(jobId);
+    } catch (e) {
+      console.warn("Backend rejectJob notice:", e);
+    }
     showToast('Job vacancy rejected.');
   };
 
-  const approvedJobs = jobs.filter(j => j.status === 'ACTIVE' || j.approvalStatus === 'APPROVED' || !j.approvalStatus);
+  // JOB SEEKERS ONLY SEE APPROVED & ACTIVE JOBS
+  const approvedJobs = jobs.filter(j => j.approvalStatus === 'APPROVED' && j.status === 'ACTIVE');
 
   // ============================================================
   // 1. AUTHENTICATED USER: TALENTFLOW SAAS WORKSPACE LAYOUT
@@ -975,7 +996,7 @@ export function App() {
                   <CandidateDashboard
                     applications={applications}
                     resumes={resumes}
-                    jobs={jobs}
+                    jobs={approvedJobs}
                     currentUser={currentUser}
                     onOpenUpload={() => setIsUploadModalOpen(true)}
                     onOpenMockInterview={() => setActiveTab('ai-interview')}
@@ -1106,11 +1127,11 @@ export function App() {
           isOpen={isCreateJobModalOpen}
           onClose={() => setIsCreateJobModalOpen(false)}
           onJobCreated={async (newJob) => {
-            const liveJob: Job = { ...newJob, approvalStatus: 'APPROVED', status: 'ACTIVE' };
-            setJobs(prev => [liveJob, ...prev.filter(j => j.id !== liveJob.id)]);
+            const pendingJob: Job = { ...newJob, approvalStatus: 'PENDING_APPROVAL', status: 'PENDING' };
+            setJobs(prev => [pendingJob, ...prev.filter(j => j.id !== pendingJob.id)]);
             try {
               const currentStored: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
-              const updated = [liveJob, ...currentStored.filter(j => j.id !== liveJob.id && j.title !== liveJob.title)];
+              const updated = [pendingJob, ...currentStored.filter(j => j.id !== pendingJob.id && j.title !== pendingJob.title)];
               localStorage.setItem('hiresmart_custom_jobs', JSON.stringify(updated));
             } catch { }
             try {
@@ -1118,7 +1139,7 @@ export function App() {
             } catch (e) {
               console.warn("Backend job save notice:", e);
             }
-            showToast(`Vacancy "${newJob.title}" posted successfully! Visible in Job Seeker Explore Jobs.`);
+            showToast(`Vacancy "${newJob.title}" submitted for Admin verification! It will appear to candidates once approved.`);
           }}
         />
 
