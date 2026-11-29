@@ -35,13 +35,37 @@ apiClient.interceptors.response.use(
   }
 );
 
+export const getDeviceModel = (): string => {
+  try {
+    const uaData = (navigator as any).userAgentData;
+    if (uaData && uaData.model && typeof uaData.model === 'string' && uaData.model.trim().length > 0) {
+      return uaData.model.trim();
+    }
+    const ua = navigator.userAgent || '';
+    const match = ua.match(/;\s*([A-Za-z0-9_\-\s]+?)\s+Build\//i);
+    if (match && match[1]) {
+      return match[1].trim();
+    }
+    if (/iPhone/i.test(ua)) return 'Apple iPhone';
+    if (/iPad/i.test(ua)) return 'Apple iPad';
+    if (/Macintosh/i.test(ua)) return 'Apple Mac';
+    if (/Windows/i.test(ua)) return 'Windows PC';
+    if (/Linux/i.test(ua)) return 'Linux Device';
+    return 'Web Client';
+  } catch {
+    return 'Web Client';
+  }
+};
+
 export const api = {
   // Authentication
   register: (data: any) => apiClient.post('/auth/register', data),
-  login: (data: any) => apiClient.post('/auth/login', data),
+  login: (data: any) => apiClient.post('/auth/login', { ...data, deviceModel: data?.deviceModel || getDeviceModel() }),
   sendLoginOtp: (email: string) => apiClient.post('/auth/send-login-otp', { email }),
-  verifyLoginOtp: (email: string, otpCode: string) => apiClient.post('/auth/verify-login-otp', { email, otpCode }),
-  loginWithGoogle: (credential: string, role?: string) => apiClient.post('/auth/google', { credential, role }),
+  verifyLoginOtp: (email: string, otpCode: string, deviceModel?: string) =>
+    apiClient.post('/auth/verify-login-otp', { email, otpCode, deviceModel: deviceModel || getDeviceModel() }),
+  loginWithGoogle: (credential: string, role?: string, deviceModel?: string) =>
+    apiClient.post('/auth/google', { credential, role, deviceModel: deviceModel || getDeviceModel() }),
   verifyOtp: (data: any) => apiClient.post('/auth/verify-otp', data),
   forgotPassword: (email: string) => apiClient.post('/auth/forgot-password', { email }),
   resetPassword: (data: { email: string; otpCode: string; newPassword: string }) => apiClient.post('/auth/reset-password', data),
