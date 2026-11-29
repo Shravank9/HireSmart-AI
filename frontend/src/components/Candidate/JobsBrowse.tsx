@@ -164,12 +164,12 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
       </div>
 
       {/* Results Count Bar */}
-      <div className="flex items-center justify-between px-2 text-sm text-slate-600">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-2 text-xs sm:text-sm text-slate-600">
         <div>
           Showing <strong className="text-slate-900">{filteredJobs.length}</strong> active job vacancies
           {selectedSkill !== 'All' && <span> for <strong>{selectedSkill}</strong></span>}
         </div>
-        <span className="text-xs text-slate-500 font-medium">All Compensation in Indian Rupee (₹ INR)</span>
+        <span className="text-[11px] sm:text-xs text-slate-500 font-medium">All Compensation in Indian Rupee (₹ INR)</span>
       </div>
 
       {/* Jobs Feed Grid */}

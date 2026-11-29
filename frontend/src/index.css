@@ -22,3 +22,69 @@
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #7C3AED;
 }
+
+/* Custom Slide-right animation for mobile navigation drawer */
+@keyframes slideRight {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-right {
+  animation: slideRight 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ==========================================================================
+   Comprehensive Device Media Queries (Mobile, Tablet, Desktop)
+   ========================================================================== */
+
+/* 1. Mobile Devices (<= 768px: iPhones, Android phones, portrait tablets) */
+@media screen and (max-width: 768px) {
+  html, body {
+    overflow-x: hidden !important;
+    width: 100% !important;
+    position: relative;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Ensure card headings, badges and stat widgets don't overflow */
+  .stat-card-number {
+    font-size: 1.5rem !important;
+    line-height: 2rem !important;
+  }
+
+  /* Touch-friendly buttons */
+  button, a {
+    min-height: 38px;
+  }
+}
+
+/* 2. Small Mobile Screens (<= 480px: iPhone SE, compact Androids) */
+@media screen and (max-width: 480px) {
+  .hero-title {
+    font-size: 1.5rem !important;
+    line-height: 1.85rem !important;
+  }
+
+  .stat-grid-mobile {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* 3. Tablets & iPads (769px - 1024px) */
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  aside {
+    width: 14rem !important;
+  }
+}
+
+/* 4. High-DPI screens */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  body {
+    -webkit-font-smoothing: subpixel-antialiased;
+  }
+}
+

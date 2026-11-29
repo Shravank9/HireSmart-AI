@@ -17,7 +17,8 @@ import {
   ShieldCheck,
   Award,
   Layers,
-  ChevronRight
+  ChevronRight,
+  X
 } from 'lucide-react';
 import { User } from '../types';
 
@@ -29,6 +30,8 @@ interface SidebarProps {
   onOpenUpload: () => void;
   onOpenCreateJob: () => void;
   onOpenImprovementModal: () => void;
+  isOpenMobile?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -37,31 +40,50 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setActiveTab,
   onLogout,
   onOpenUpload,
-  onOpenCreateJob
+  onOpenCreateJob,
+  isOpenMobile = false,
+  onCloseMobile
 }) => {
-  return (
-    <aside className="w-64 bg-[#111827] text-slate-300 border-r border-gray-800 flex flex-col justify-between shrink-0 min-h-screen sticky top-0 h-screen overflow-y-auto custom-scrollbar select-none">
+  const handleTabClick = (tab: string) => {
+    setActiveTab(tab);
+    if (onCloseMobile) onCloseMobile();
+  };
+
+  const navContent = (
+    <div className="flex flex-col justify-between h-full">
       <div>
         {/* Brand Logo matching Blueprint Screens 4-12 */}
         <div 
           onClick={() => {
-            if (user.role === 'CANDIDATE') setActiveTab('candidate-dashboard');
-            else if (user.role === 'RECRUITER') setActiveTab('recruiter-dashboard');
-            else setActiveTab('admin-dashboard');
+            if (user.role === 'CANDIDATE') handleTabClick('candidate-dashboard');
+            else if (user.role === 'RECRUITER') handleTabClick('recruiter-dashboard');
+            else handleTabClick('admin-dashboard');
           }}
-          className="flex items-center gap-3 px-6 py-6 border-b border-gray-800/80 cursor-pointer"
+          className="flex items-center justify-between px-6 py-5 border-b border-gray-800/80 cursor-pointer"
         >
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold shadow-sm">
-            <Briefcase className="w-4 h-4 text-white" />
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold shadow-sm">
+              <Briefcase className="w-4 h-4 text-white" />
+            </div>
+            <div>
+              <span className="text-lg font-bold tracking-tight text-white block">
+                HireSmart <span className="text-blue-400">AI</span>
+              </span>
+              <span className="text-[10px] font-semibold text-slate-400 block tracking-wider uppercase">
+                {user.role === 'CANDIDATE' ? 'Job Seeker' : (user.role === 'RECRUITER' ? 'Recruiter' : 'SuperAdmin')}
+              </span>
+            </div>
           </div>
-          <div>
-            <span className="text-lg font-bold tracking-tight text-white block">
-              HireSmart <span className="text-blue-400">AI</span>
-            </span>
-            <span className="text-[10px] font-semibold text-slate-400 block tracking-wider uppercase">
-              {user.role === 'CANDIDATE' ? 'Job Seeker' : (user.role === 'RECRUITER' ? 'Recruiter' : 'SuperAdmin')}
-            </span>
-          </div>
+          {onCloseMobile && (
+            <button 
+              type="button" 
+              onClick={onCloseMobile}
+              aria-label="Close navigation"
+              className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-gray-800"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         {/* Navigation Menu */}
@@ -75,7 +97,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {user.role === 'CANDIDATE' && (
               <>
                 <button
-                  onClick={() => setActiveTab('candidate-dashboard')}
+                  onClick={() => handleTabClick('candidate-dashboard')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'candidate-dashboard'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -87,7 +109,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('jobs')}
+                  onClick={() => handleTabClick('jobs')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'jobs'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -99,7 +121,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('candidate-pipeline')}
+                  onClick={() => handleTabClick('candidate-pipeline')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'candidate-pipeline'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -111,7 +133,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('ai-resume')}
+                  onClick={() => handleTabClick('ai-resume')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'ai-resume'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -123,7 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('ai-interview')}
+                  onClick={() => handleTabClick('ai-interview')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'ai-interview'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -135,7 +157,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('notifications')}
+                  onClick={() => handleTabClick('notifications')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'notifications'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -147,7 +169,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('profile')}
+                  onClick={() => handleTabClick('profile')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'profile'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -159,7 +181,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('profile')}
+                  onClick={() => handleTabClick('profile')}
                   className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-gray-800/70 transition-all"
                 >
                   <Settings className="w-4 h-4 shrink-0" />
@@ -172,7 +194,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {user.role === 'RECRUITER' && (
               <>
                 <button
-                  onClick={() => setActiveTab('recruiter-dashboard')}
+                  onClick={() => handleTabClick('recruiter-dashboard')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'recruiter-dashboard'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -184,7 +206,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={onOpenCreateJob}
+                  onClick={() => {
+                    onOpenCreateJob();
+                    if (onCloseMobile) onCloseMobile();
+                  }}
                   className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-blue-400 hover:text-white hover:bg-blue-600/20 transition-all"
                 >
                   <PlusCircle className="w-4 h-4 shrink-0 text-blue-400" />
@@ -192,7 +217,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('recruiter-jobs')}
+                  onClick={() => handleTabClick('recruiter-jobs')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'recruiter-jobs'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -204,7 +229,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('recruiter-dashboard')}
+                  onClick={() => handleTabClick('recruiter-dashboard')}
                   className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-gray-800/70 transition-all"
                 >
                   <Users className="w-4 h-4 shrink-0" />
@@ -212,7 +237,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('recruiter-dashboard')}
+                  onClick={() => handleTabClick('recruiter-dashboard')}
                   className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-gray-800/70 transition-all"
                 >
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -220,7 +245,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('notifications')}
+                  onClick={() => handleTabClick('notifications')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'notifications'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -232,7 +257,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('profile')}
+                  onClick={() => handleTabClick('profile')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'profile'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -244,7 +269,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('profile')}
+                  onClick={() => handleTabClick('profile')}
                   className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-gray-800/70 transition-all"
                 >
                   <Settings className="w-4 h-4 shrink-0" />
@@ -257,7 +282,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {user.role === 'ADMIN' && (
               <>
                 <button
-                  onClick={() => setActiveTab('admin-dashboard')}
+                  onClick={() => handleTabClick('admin-dashboard')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'admin-dashboard'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -269,7 +294,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('admin-users')}
+                  onClick={() => handleTabClick('admin-users')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'admin-users'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -281,7 +306,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('admin-dashboard')}
+                  onClick={() => handleTabClick('admin-dashboard')}
                   className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-gray-800/70 transition-all"
                 >
                   <Briefcase className="w-4 h-4 shrink-0" />
@@ -289,7 +314,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('notifications')}
+                  onClick={() => handleTabClick('notifications')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'notifications'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -301,7 +326,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('profile')}
+                  onClick={() => handleTabClick('profile')}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     activeTab === 'profile'
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -341,6 +366,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span>Logout</span>
         </button>
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      {/* 1. DESKTOP PERMANENT SIDEBAR: Hidden on mobile (<md), visible on md & above */}
+      <aside className="hidden md:flex w-64 bg-[#111827] text-slate-300 border-r border-gray-800 flex-col justify-between shrink-0 min-h-screen sticky top-0 h-screen overflow-y-auto custom-scrollbar select-none z-30">
+        {navContent}
+      </aside>
+
+      {/* 2. MOBILE DRAWER OVERLAY: Appears only when triggered on mobile */}
+      {isOpenMobile && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          {/* Backdrop Blur Overlay */}
+          <div 
+            onClick={onCloseMobile}
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+            aria-hidden="true"
+          />
+
+          {/* Off-canvas Slide-out Drawer */}
+          <aside className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-[#111827] text-slate-300 shadow-2xl flex flex-col justify-between overflow-y-auto custom-scrollbar z-50 animate-slide-right select-none">
+            {navContent}
+          </aside>
+        </div>
+      )}
+    </>
   );
 };

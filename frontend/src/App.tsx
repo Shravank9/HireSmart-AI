@@ -47,7 +47,8 @@ import {
   RefreshCw,
   Sparkles,
   Rocket,
-  Check
+  Check,
+  Menu
 } from 'lucide-react';
 import {
   validatePhoneNumber,
@@ -175,7 +176,8 @@ export function App() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [adminUsers, setAdminUsers] = useState<User[]>([]);
 
-  // Modals
+  // Modals & UI Responsiveness
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isImprovementModalOpen, setIsImprovementModalOpen] = useState(false);
   const [isCreateJobModalOpen, setIsCreateJobModalOpen] = useState(false);
@@ -934,8 +936,8 @@ export function App() {
   // ============================================================
   if (currentUser) {
     return (
-      <div className="min-h-screen flex bg-slate-50 text-slate-900">
-        {/* Left Fixed Sidebar matching user reference UI */}
+      <div className="min-h-screen flex bg-slate-50 text-slate-900 w-full overflow-x-hidden">
+        {/* Responsive Sidebar (Permanent on Desktop, Drawer on Mobile) */}
         <Sidebar
           user={currentUser}
           activeTab={activeTab}
@@ -944,15 +946,25 @@ export function App() {
           onOpenUpload={() => setIsUploadModalOpen(true)}
           onOpenCreateJob={() => setIsCreateJobModalOpen(true)}
           onOpenImprovementModal={() => setIsImprovementModalOpen(true)}
+          isOpenMobile={isMobileMenuOpen}
+          onCloseMobile={() => setIsMobileMenuOpen(false)}
         />
 
-        <div className="flex-1 flex flex-col min-w-0">
-          {/* Top Header Bar (Clean MNC Standard) */}
-          <header className="h-16 px-6 sm:px-8 flex items-center justify-between border-b border-slate-200 bg-white sticky top-0 z-30">
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-slate-400 font-medium">HireSmart</span>
-              <span className="text-slate-300">/</span>
-              <h1 className="text-slate-900 font-bold text-sm sm:text-base capitalize">
+        <div className="flex-1 flex flex-col min-w-0 w-full overflow-x-hidden">
+          {/* Top Header Bar (Clean MNC Standard with Mobile Menu Button) */}
+          <header className="h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between border-b border-slate-200 bg-white sticky top-0 z-30">
+            <div className="flex items-center gap-2 text-sm min-w-0">
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(true)}
+                aria-label="Open mobile navigation menu"
+                className="md:hidden p-1.5 -ml-1 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <span className="text-slate-400 font-medium hidden sm:inline">HireSmart</span>
+              <span className="text-slate-300 hidden sm:inline">/</span>
+              <h1 className="text-slate-900 font-bold text-sm sm:text-base capitalize truncate">
                 {activeTab === 'candidate-dashboard' || activeTab === 'recruiter-dashboard' 
                   ? 'Dashboard' 
                   : activeTab === 'jobs' 
@@ -962,14 +974,14 @@ export function App() {
             </div>
 
             {/* User Profile Pill */}
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-xs sm:text-sm shadow-sm">
+            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-xs sm:text-sm shadow-sm shrink-0">
                 {currentUser.fullName 
                   ? currentUser.fullName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() 
                   : (currentUser.email?.[0]?.toUpperCase() || 'U')}
               </div>
-              <div className="text-left">
-                <span className="text-xs sm:text-sm font-semibold text-slate-900 block leading-tight">
+              <div className="text-left hidden sm:block">
+                <span className="text-xs sm:text-sm font-semibold text-slate-900 block leading-tight truncate max-w-[140px] lg:max-w-[200px]">
                   {currentUser.fullName || currentUser.email}
                 </span>
                 <span className="text-[11px] text-slate-500 font-medium capitalize">
@@ -980,7 +992,7 @@ export function App() {
           </header>
 
           {/* Main Workspace Body */}
-          <main className="p-8 flex-1 max-w-7xl w-full mx-auto">
+          <main className="p-3.5 sm:p-6 lg:p-8 flex-1 max-w-7xl w-full mx-auto">
             {/* 1. CANDIDATE WORKSPACE */}
             {currentUser.role === 'CANDIDATE' && (
               <>
