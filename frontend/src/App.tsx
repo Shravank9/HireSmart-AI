@@ -936,8 +936,8 @@ export function App() {
   // ============================================================
   if (currentUser) {
     return (
-      <div className="min-h-screen flex bg-slate-50 text-slate-900 w-full overflow-x-hidden">
-        {/* Responsive Sidebar (Permanent on Desktop, Drawer on Mobile) */}
+      <div className="min-h-screen bg-slate-50 text-slate-900 w-full">
+        {/* Responsive Sidebar (Permanent Fixed on Desktop, Drawer on Mobile) */}
         <Sidebar
           user={currentUser}
           activeTab={activeTab}
@@ -950,7 +950,7 @@ export function App() {
           onCloseMobile={() => setIsMobileMenuOpen(false)}
         />
 
-        <div className="flex-1 flex flex-col min-w-0 w-full overflow-x-hidden">
+        <div className="md:pl-64 flex-1 flex flex-col min-w-0 w-full overflow-x-hidden min-h-screen">
           {/* Top Header Bar (Clean MNC Standard with Mobile Menu Button) */}
           <header className="h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between border-b border-slate-200 bg-white sticky top-0 z-30">
             <div className="flex items-center gap-2 text-sm min-w-0">

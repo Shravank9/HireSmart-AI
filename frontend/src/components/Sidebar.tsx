@@ -50,7 +50,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const navContent = (
-    <div className="flex flex-col justify-between h-full">
+    <div className="flex flex-col justify-between min-h-full h-full">
       <div>
         {/* Brand Logo matching Blueprint Screens 4-12 */}
         <div 
@@ -371,8 +371,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* 1. DESKTOP PERMANENT SIDEBAR: Hidden on mobile (<md), visible on md & above */}
-      <aside className="hidden md:flex w-64 bg-[#111827] text-slate-300 border-r border-gray-800 flex-col justify-between shrink-0 min-h-screen sticky top-0 h-screen overflow-y-auto custom-scrollbar select-none z-30">
+      {/* 1. DESKTOP PERMANENT SIDEBAR: Fixed 100% full-height on desktop, never scrolls away */}
+      <aside className="hidden md:flex fixed inset-y-0 left-0 w-64 bg-[#111827] text-slate-300 border-r border-gray-800 flex-col justify-between overflow-y-auto custom-scrollbar select-none z-30">
         {navContent}
       </aside>
 
