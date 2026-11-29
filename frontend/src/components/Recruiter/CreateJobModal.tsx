@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, PlusCircle, Briefcase, IndianRupee, MapPin, Sparkles } from 'lucide-react';
+import { X, PlusCircle, IndianRupee, MapPin, Building, GraduationCap, Briefcase } from 'lucide-react';
 import { Job } from '../../types';
 
 interface CreateJobModalProps {
@@ -7,6 +7,47 @@ interface CreateJobModalProps {
   onClose: () => void;
   onJobCreated: (job: Job) => void;
 }
+
+const BRANCH_BATCH_OPTIONS = [
+  'Any Branch / All Batches (CSE, IT, ECE, EEE, Mech, Civil)',
+  'Computer Science & Engineering (CSE)',
+  'Information Technology (IT)',
+  'Electronics & Communication Engineering (ECE)',
+  'Electrical & Electronics Engineering (EEE)',
+  'Artificial Intelligence & Data Science (AI/DS)',
+  'Mechanical Engineering',
+  'Civil Engineering',
+  'MCA / BCA / B.Sc Computer Science',
+  '2024 Batch Graduates',
+  '2025 Batch Graduates',
+  '2026 Batch Graduates',
+  'Core Software & Product Engineering',
+  'Other (Specify Branch / Batch)'
+];
+
+const LOCATION_OPTIONS = [
+  'Hyderabad, Telangana',
+  'Bengaluru, Karnataka',
+  'Pune, Maharashtra',
+  'Mumbai, Maharashtra',
+  'Delhi NCR (Noida / Gurugram)',
+  'Chennai, Tamil Nadu',
+  'Kolkata, West Bengal',
+  'Ahmedabad, Gujarat',
+  'Kochi / Trivandrum, Kerala',
+  'Remote (Work from Anywhere)',
+  'Hybrid (Office + Remote)',
+  'Other (Specify City / Location)'
+];
+
+const EXPERIENCE_OPTIONS = [
+  'Fresher / Entry Level (0-1 yrs)',
+  'Junior Developer (1-3 yrs)',
+  'Mid-Level Engineer (3-5 yrs)',
+  'Senior Engineer (5-8 yrs)',
+  'Lead / Staff Architect (8+ yrs)',
+  'Other (Specify Experience)'
+];
 
 export const CreateJobModal: React.FC<CreateJobModalProps> = ({
   isOpen,
@@ -16,18 +57,33 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
   if (!isOpen) return null;
 
   const [title, setTitle] = useState('');
-  const [department, setDepartment] = useState('Core Engineering');
-  const [description, setDescription] = useState('');
-  const [location, setLocation] = useState('Bengaluru, Karnataka / Remote');
+  const [department, setDepartment] = useState(BRANCH_BATCH_OPTIONS[0]);
+  const [customDepartment, setCustomDepartment] = useState('');
+  const [location, setLocation] = useState(LOCATION_OPTIONS[0]);
+  const [customLocation, setCustomLocation] = useState('');
   const [employmentType, setEmploymentType] = useState<Job['employmentType']>('FULL_TIME');
-  const [experienceLevel, setExperienceLevel] = useState('Senior (4+ years)');
-  const [minSalary, setMinSalary] = useState('1200000');
-  const [maxSalary, setMaxSalary] = useState('2000000');
-  const [skillsInput, setSkillsInput] = useState('Java, Spring Boot, MySQL, Docker, REST APIs');
+  const [experienceLevel, setExperienceLevel] = useState(EXPERIENCE_OPTIONS[0]);
+  const [customExperienceLevel, setCustomExperienceLevel] = useState('');
+  const [minSalary, setMinSalary] = useState('');
+  const [maxSalary, setMaxSalary] = useState('');
+  const [skillsInput, setSkillsInput] = useState('');
+  const [description, setDescription] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
+
+    const finalDepartment = department === 'Other (Specify Branch / Batch)'
+      ? (customDepartment.trim() || 'General Engineering')
+      : department;
+
+    const finalLocation = location === 'Other (Specify City / Location)'
+      ? (customLocation.trim() || 'Hyderabad, Telangana')
+      : location;
+
+    const finalExperience = experienceLevel === 'Other (Specify Experience)'
+      ? (customExperienceLevel.trim() || 'Fresher (0-1 yrs)')
+      : experienceLevel;
 
     const skills = skillsInput.split(',').map(s => s.trim()).filter(Boolean);
 
@@ -42,18 +98,21 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
       }
     } catch {}
 
+    const parsedMinSalary = parseFloat(minSalary) || 300000;
+    const parsedMaxSalary = parseFloat(maxSalary) || (parsedMinSalary > 0 ? parsedMinSalary * 1.5 : 600000);
+
     const newJob: Job = {
       id: Date.now(),
-      title,
-      department,
-      description,
-      location,
+      title: title.trim(),
+      department: finalDepartment,
+      description: description.trim(),
+      location: finalLocation,
       employmentType,
-      experienceLevel,
-      minSalary: parseFloat(minSalary) || 1000000,
-      maxSalary: parseFloat(maxSalary) || 1800000,
+      experienceLevel: finalExperience,
+      minSalary: parsedMinSalary,
+      maxSalary: parsedMaxSalary,
       currency: 'INR',
-      requiredSkills: skills.length > 0 ? skills : ['Java', 'Spring Boot', 'REST APIs'],
+      requiredSkills: skills.length > 0 ? skills : ['Core Skills'],
       status: 'PENDING',
       approvalStatus: 'PENDING_APPROVAL',
       companyId: recruiterCompanyId,
@@ -66,30 +125,32 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in">
+      <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl relative custom-scrollbar">
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 transition-colors"
+          aria-label="Close modal"
+          className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-slate-100"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="mb-6">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-50 text-blue-700 text-sm font-bold uppercase tracking-wider mb-2 border border-blue-100">
-            <PlusCircle className="w-4 h-4 text-blue-600" /> Recruiter Studio
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-wider mb-2 border border-blue-100">
+            <PlusCircle className="w-3.5 h-3.5 text-blue-600" /> Recruiter Studio
           </span>
           <h2 className="text-2xl font-bold text-slate-900">
             Create New Job Posting
           </h2>
           <p className="text-sm text-slate-500 mt-1">
-            Post a new vacancy. It will immediately be published live for all Job Seekers to view and apply.
+            Post a new vacancy. It will immediately be submitted for candidate applications upon approval.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Job Title */}
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-1.5">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
               Job Title *
             </label>
             <input
@@ -97,45 +158,96 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Senior Java Spring Boot Microservices Architect"
-              className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50"
+              placeholder="e.g. Java Backend Developer"
+              className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 font-medium"
             />
           </div>
 
+          {/* Department / Branch & Location Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Department / Eligible Branches / Batches */}
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
-                Department
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <GraduationCap className="w-3.5 h-3.5 text-blue-600" />
+                Department / Eligible Batches
               </label>
-              <input
-                type="text"
+              <select
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
-                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50"
-              />
+                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 font-medium cursor-pointer"
+              >
+                {BRANCH_BATCH_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+
+              {/* Conditional "Other" Input Box for Branch / Batch */}
+              {department === 'Other (Specify Branch / Batch)' && (
+                <div className="mt-2.5 animate-fade-in">
+                  <label className="block text-xs font-semibold text-blue-700 mb-1">
+                    Specify Branch, Batch, or Department *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={customDepartment}
+                    onChange={(e) => setCustomDepartment(e.target.value)}
+                    placeholder="e.g. Mechanical 2025 Batch / Cloud DevOps"
+                    className="w-full p-2.5 rounded-xl border border-blue-300 bg-blue-50/50 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none font-medium"
+                  />
+                </div>
+              )}
             </div>
+
+            {/* Location */}
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
-                Location
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-blue-600" />
+                Job Location
               </label>
-              <input
-                type="text"
+              <select
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50"
-              />
+                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 font-medium cursor-pointer"
+              >
+                {LOCATION_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+
+              {/* Conditional "Other" Input Box for Location */}
+              {location === 'Other (Specify City / Location)' && (
+                <div className="mt-2.5 animate-fade-in">
+                  <label className="block text-xs font-semibold text-blue-700 mb-1">
+                    Specify City or Work Location *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={customLocation}
+                    onChange={(e) => setCustomLocation(e.target.value)}
+                    placeholder="e.g. Chandigarh, Jaipur, Indore, or Abroad"
+                    className="w-full p-2.5 rounded-xl border border-blue-300 bg-blue-50/50 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none font-medium"
+                  />
+                </div>
+              )}
             </div>
           </div>
 
+          {/* Employment Type & Experience Level Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                 Employment Type
               </label>
               <select
                 value={employmentType}
                 onChange={(e) => setEmploymentType(e.target.value as any)}
-                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50"
+                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 font-medium cursor-pointer"
               >
                 <option value="FULL_TIME">Full-Time</option>
                 <option value="PART_TIME">Part-Time</option>
@@ -143,78 +255,111 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                 <option value="REMOTE">Remote</option>
               </select>
             </div>
+
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <Briefcase className="w-3.5 h-3.5 text-blue-600" />
                 Experience Level
               </label>
-              <input
-                type="text"
+              <select
                 value={experienceLevel}
                 onChange={(e) => setExperienceLevel(e.target.value)}
-                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50"
-              />
+                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 font-medium cursor-pointer"
+              >
+                {EXPERIENCE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+
+              {/* Conditional "Other" Input Box for Experience Level */}
+              {experienceLevel === 'Other (Specify Experience)' && (
+                <div className="mt-2.5 animate-fade-in">
+                  <label className="block text-xs font-semibold text-blue-700 mb-1">
+                    Specify Experience Requirement *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={customExperienceLevel}
+                    onChange={(e) => setCustomExperienceLevel(e.target.value)}
+                    placeholder="e.g. 2-4 yrs or Internship"
+                    className="w-full p-2.5 rounded-xl border border-blue-300 bg-blue-50/50 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none font-medium"
+                  />
+                </div>
+              )}
             </div>
           </div>
 
+          {/* Salary Range Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5 flex items-center gap-1">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1">
                 <IndianRupee className="w-3.5 h-3.5 text-blue-600" /> Min Annual Salary (₹ INR)
               </label>
               <input
                 type="number"
                 value={minSalary}
                 onChange={(e) => setMinSalary(e.target.value)}
-                placeholder="e.g. 1200000 (12 LPA)"
-                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50"
+                placeholder="e.g. 300000"
+                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 font-medium"
               />
-              <span className="text-xs text-slate-500 mt-1 block">
-                Approx: ₹{(parseFloat(minSalary || '0') / 100000).toFixed(1)} LPA
-              </span>
+              {minSalary && parseFloat(minSalary) > 0 && (
+                <span className="text-xs text-blue-600 font-semibold mt-1 block">
+                  Approx: ₹{(parseFloat(minSalary) / 100000).toFixed(1)} LPA
+                </span>
+              )}
             </div>
+
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5 flex items-center gap-1">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1">
                 <IndianRupee className="w-3.5 h-3.5 text-blue-600" /> Max Annual Salary (₹ INR)
               </label>
               <input
                 type="number"
                 value={maxSalary}
                 onChange={(e) => setMaxSalary(e.target.value)}
-                placeholder="e.g. 2000000 (20 LPA)"
-                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50"
+                placeholder="e.g. 600000"
+                className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 font-medium"
               />
-              <span className="text-xs text-slate-500 mt-1 block">
-                Approx: ₹{(parseFloat(maxSalary || '0') / 100000).toFixed(1)} LPA
-              </span>
+              {maxSalary && parseFloat(maxSalary) > 0 && (
+                <span className="text-xs text-blue-600 font-semibold mt-1 block">
+                  Approx: ₹{(parseFloat(maxSalary) / 100000).toFixed(1)} LPA
+                </span>
+              )}
             </div>
           </div>
 
+          {/* Required Skills */}
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-1.5">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
               Required Skills (comma separated)
             </label>
             <input
               type="text"
               value={skillsInput}
               onChange={(e) => setSkillsInput(e.target.value)}
-              placeholder="Java, Spring Boot, MySQL, Docker, React"
-              className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50"
+              placeholder="e.g. Java, Spring Boot, MySQL, REST APIs"
+              className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 font-medium"
             />
           </div>
 
+          {/* Job Description */}
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-1.5">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
               Job Description
             </label>
             <textarea
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Detail responsibilities, team tech stack, key deliverables, and requirements..."
-              className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 resize-none leading-relaxed"
+              placeholder="Detail responsibilities, team tech stack, key deliverables, and qualifications..."
+              className="w-full p-3 rounded-xl border border-slate-300 text-slate-900 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 resize-none leading-relaxed font-medium"
             />
           </div>
 
+          {/* Form Actions */}
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
             <button
               type="button"
