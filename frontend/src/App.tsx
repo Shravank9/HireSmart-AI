@@ -1766,7 +1766,11 @@ export function App() {
                                 placeholder="98765 43210"
                                 value={phone}
                                 disabled={isPhoneVerified}
-                                onChange={(e) => { setPhone(e.target.value.replace(/[^\d\s-]/g, '')); setIsPhoneVerified(false); setIsPhoneOtpSent(false); }}
+                                onChange={(e) => {
+                                  const val = e.target.value.replace(/[^\d\s-]/g, '');
+                                  setPhone(val);
+                                  setIsPhoneVerified(false);
+                                }}
                                 className={`flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm ${isPhoneVerified ? 'bg-slate-50 text-slate-600 font-medium' : ''}`}
                               />
                               {!isPhoneVerified ? (
@@ -1789,6 +1793,19 @@ export function App() {
                                 </button>
                               )}
                             </div>
+
+                            {/* Option to show OTP input if already sent */}
+                            {!isPhoneOtpSent && !isPhoneVerified && (
+                              <div className="text-right pt-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setIsPhoneOtpSent(true)}
+                                  className="text-[11px] text-blue-600 hover:underline font-semibold"
+                                >
+                                  Already received an SMS code? Click here to enter code
+                                </button>
+                              </div>
+                            )}
 
                             {/* Inline SMS OTP verification box */}
                             {isPhoneOtpSent && !isPhoneVerified && (
