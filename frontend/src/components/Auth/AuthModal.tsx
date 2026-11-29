@@ -19,6 +19,12 @@ import {
 } from 'lucide-react';
 import { UserRole } from '../../types';
 import { api } from '../../services/api';
+import {
+  validatePhoneNumber,
+  validatePersonName,
+  validateEmail,
+  validatePassword
+} from '../../utils/validators';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -108,6 +114,35 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     const role = selectedRole === 'admin' ? 'ADMIN' : selectedRole === 'recruiter' ? 'RECRUITER' : 'CANDIDATE';
 
     if (isRegisterMode) {
+      // ---- STRICT DATA VALIDATIONS ----
+      const fnCheck = validatePersonName(firstName || 'User', 'First Name');
+      if (!fnCheck.isValid) {
+        setErrorMsg(fnCheck.error!);
+        setIsLoading(false);
+        return;
+      }
+
+      const phoneCheck = validatePhoneNumber('+91', phone);
+      if (!phoneCheck.isValid) {
+        setErrorMsg(phoneCheck.error!);
+        setIsLoading(false);
+        return;
+      }
+
+      const emailCheck = validateEmail(email);
+      if (!emailCheck.isValid) {
+        setErrorMsg(emailCheck.error!);
+        setIsLoading(false);
+        return;
+      }
+
+      const passCheck = validatePassword(password);
+      if (!passCheck.isValid) {
+        setErrorMsg(passCheck.error!);
+        setIsLoading(false);
+        return;
+      }
+
       // ---- REGISTER ----
       const payload = {
         email,
@@ -506,10 +541,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <label className="block text-slate-400 font-bold mb-1">Phone Number *</label>
                     <div className="relative">
                       <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                      <input type="tel" required placeholder="+1 (555) 234-5678" value={phone}
+                      <input type="tel" required placeholder="93477 65273" value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                     </div>
+                    {phone && !validatePhoneNumber('+91', phone).isValid && (
+                      <p className="text-[11px] text-red-400 font-medium mt-1 flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{validatePhoneNumber('+91', phone).error}</span>
+                      </p>
+                    )}
                   </div>
 
                   {/* Educational Details Section */}
@@ -575,10 +616,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <label className="block text-slate-400 font-bold mb-1">Work Phone Number *</label>
                     <div className="relative">
                       <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                      <input type="tel" required placeholder="+1 (555) 876-5432" value={phone}
+                      <input type="tel" required placeholder="93477 65273" value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-purple-500" />
                     </div>
+                    {phone && !validatePhoneNumber('+91', phone).isValid && (
+                      <p className="text-[11px] text-red-400 font-medium mt-1 flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{validatePhoneNumber('+91', phone).error}</span>
+                      </p>
+                    )}
                   </div>
 
                   {/* Company & Hiring Details */}

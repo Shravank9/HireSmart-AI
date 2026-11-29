@@ -23,6 +23,7 @@ import {
   FileCheck
 } from 'lucide-react';
 import { User } from '../../types';
+import { validatePhoneNumber, validatePersonName } from '../../utils/validators';
 
 interface ProjectItem {
   id: string;
@@ -152,8 +153,23 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
     }
   };
 
+  const [profileError, setProfileError] = useState<string>('');
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    setProfileError('');
+    if (phone) {
+      const phoneCheck = validatePhoneNumber('+91', phone);
+      if (!phoneCheck.isValid) {
+        setProfileError(phoneCheck.error!);
+        return;
+      }
+    }
+    const nameCheck = validatePersonName(fullName, 'Full Name');
+    if (!nameCheck.isValid) {
+      setProfileError(nameCheck.error!);
+      return;
+    }
     setIsEditing(false);
     persistProfile();
   };
@@ -355,6 +371,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
             {/* Basic Info Details Form / Grid */}
             {isEditing ? (
               <form onSubmit={handleSave} className="space-y-4">
+                {profileError && (
+                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                    {profileError}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
@@ -371,10 +392,16 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
                     <input
                       type="text"
                       required
+                      placeholder="93477 65273"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => setPhone(e.target.value.replace(/[^\d\s+-]/g, ''))}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500"
                     />
+                    {phone && !validatePhoneNumber('+91', phone).isValid && (
+                      <p className="text-[11px] text-red-600 font-medium mt-1">
+                        {validatePhoneNumber('+91', phone).error}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Location</label>
