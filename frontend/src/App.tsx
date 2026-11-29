@@ -57,7 +57,7 @@ export function App() {
   const getInitialTab = (): string => {
     const p = window.location.pathname.toLowerCase();
     if (p === '/jobs' || p === '/explore') return 'jobs';
-    if (p === '/login' || p === '/register' || p === '/auth') return 'auth';
+    if (p === '/login' || p === '/register' || p === '/auth' || p === '/logout') return 'auth';
     return 'home';
   };
 
@@ -761,15 +761,15 @@ export function App() {
     localStorage.removeItem('hiresmart_jwt');
     localStorage.removeItem('hiresmart_user');
     setCurrentUser(null);
-    setActiveTab('logout');
-    setIsOtpStep(false);
     setIsRegisterMode(false);
+    setActiveTab('auth');
+    setIsOtpStep(false);
     setEmail('');
     setPassword('');
     setFirstName('');
     setLastName('');
     setPhone('');
-    showToast('Signed out of session');
+    showToast('Signed out successfully');
     loadApplicationsAndResumes(null);
   };
 
@@ -1399,8 +1399,8 @@ export function App() {
           </div>
         )}
 
-        {/* VIEW 3B: SIGN IN / REGISTRATION SPLIT CARD (Blueprint Screens 2 & 3) */}
-        {(activeTab === 'auth' || activeTab === 'home') && !isSelectingRole && (
+        {/* VIEW 3B: SIGN IN / REGISTRATION SPLIT CARD */}
+        {(activeTab === 'auth' || activeTab === 'home' || activeTab === 'logout') && !isSelectingRole && (
           <div className="max-w-4xl mx-auto my-6 animate-fade-in">
             <div className="bg-white border border-slate-200/90 shadow-xl rounded-3xl overflow-hidden flex flex-col md:flex-row">
 
@@ -1791,33 +1791,6 @@ export function App() {
           </div>
         )}
 
-        {/* VIEW 4: SCREEN 13 LOGOUT VIEW (Exact match to Blueprint Screen 13) */}
-        {activeTab === 'logout' && (
-          <div className="max-w-md mx-auto my-16 text-center animate-fade-in">
-            <div className="bg-white border border-slate-200 shadow-xl rounded-2xl p-8 sm:p-10 space-y-5">
-              <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto shadow-sm border border-emerald-200">
-                <Check className="w-8 h-8 stroke-[3]" />
-              </div>
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                  You have been logged out!
-                </h1>
-                <p className="text-sm text-slate-500 mt-2">
-                  Thank you for using HireSmart AI.
-                </p>
-              </div>
-              <div className="pt-3">
-                <button
-                  onClick={() => setActiveTab('home')}
-                  className="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2"
-                >
-                  <span>Back to Home</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </main>
 
       {/* Clean Modern Footer */}
