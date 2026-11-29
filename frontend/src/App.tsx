@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  User, 
-  UserRole, 
-  Job, 
-  Application, 
-  Resume, 
-  ResumeAnalysis, 
-  Company 
+import {
+  User,
+  UserRole,
+  Job,
+  Application,
+  Resume,
+  ResumeAnalysis,
+  Company
 } from './types';
 import { api } from './services/api';
 import { Navbar } from './components/Navbar';
@@ -25,24 +25,24 @@ import { LandingPage } from './components/Landing/LandingPage';
 import { NotificationsView } from './components/Candidate/NotificationsView';
 import { ProfileSettingsView } from './components/Candidate/ProfileSettingsView';
 import { COUNTRY_CODES } from './utils/countryCodes';
-import { 
-  INDIAN_STATES, 
-  POPULAR_INDIAN_COLLEGES, 
-  DEGREES_LIST, 
-  GRADUATION_YEARS 
+import {
+  INDIAN_STATES,
+  POPULAR_INDIAN_COLLEGES,
+  DEGREES_LIST,
+  GRADUATION_YEARS
 } from './data/indianColleges';
-import { 
-  CheckCircle2, 
-  AlertCircle, 
-  Mail, 
-  Lock, 
-  User as UserIcon, 
-  Phone, 
-  Briefcase, 
-  GraduationCap, 
-  Building, 
-  ShieldCheck, 
-  ArrowRight, 
+import {
+  CheckCircle2,
+  AlertCircle,
+  Mail,
+  Lock,
+  User as UserIcon,
+  Phone,
+  Briefcase,
+  GraduationCap,
+  Building,
+  ShieldCheck,
+  ArrowRight,
   Loader2,
   RefreshCw,
   Sparkles,
@@ -166,7 +166,7 @@ export function App() {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed;
       }
-    } catch {}
+    } catch { }
     return [];
   });
   const [applications, setApplications] = useState<Application[]>(() => {
@@ -176,7 +176,7 @@ export function App() {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed;
       }
-    } catch {}
+    } catch { }
     return [];
   });
   const [analysis, setAnalysis] = useState<ResumeAnalysis | null>(null);
@@ -213,7 +213,7 @@ export function App() {
           setResumes(parsed);
         }
       }
-    } catch (e) {}
+    } catch (e) { }
 
     // 2. Fetch from backend if token exists
     const token = localStorage.getItem('hiresmart_jwt');
@@ -238,7 +238,7 @@ export function App() {
             });
             try {
               localStorage.setItem('hiresmart_applications', JSON.stringify(merged));
-            } catch (err) {}
+            } catch (err) { }
             return merged;
           });
         }
@@ -264,7 +264,7 @@ export function App() {
             });
             try {
               localStorage.setItem('hiresmart_applications', JSON.stringify(merged));
-            } catch (err) {}
+            } catch (err) { }
             return merged;
           });
         }
@@ -278,7 +278,7 @@ export function App() {
             });
             try {
               localStorage.setItem('hiresmart_resumes', JSON.stringify(merged));
-            } catch (err) {}
+            } catch (err) { }
             return merged;
           });
         }
@@ -404,7 +404,7 @@ export function App() {
 
     // 2. Check if this Google user has a saved role in localStorage
     const savedRoleStr = localStorage.getItem(`hiresmart_role_${googleEmail}`);
-    
+
     // 3. Try backend API call
     let backendUser: User | null = null;
     try {
@@ -612,7 +612,7 @@ export function App() {
             loginUser(`token-${Date.now()}`, u);
             setAuthLoading(false);
             return;
-          } catch {}
+          } catch { }
         }
         setAuthError('Account not found or password incorrect. Please register a new account.');
       }
@@ -699,7 +699,7 @@ export function App() {
     try {
       localStorage.setItem(`hiresmart_role_${completedUser.email}`, 'CANDIDATE');
       localStorage.setItem(`hiresmart_user_${completedUser.email}`, JSON.stringify(completedUser));
-    } catch {}
+    } catch { }
 
     setIsSelectingRole(false);
     loginUser(`token-${Date.now()}`, completedUser);
@@ -723,7 +723,7 @@ export function App() {
     try {
       localStorage.setItem(`hiresmart_role_${completedUser.email}`, 'RECRUITER');
       localStorage.setItem(`hiresmart_user_${completedUser.email}`, JSON.stringify(completedUser));
-    } catch {}
+    } catch { }
 
     setIsSelectingRole(false);
     loginUser(`token-${Date.now()}`, completedUser);
@@ -779,15 +779,15 @@ export function App() {
         const updated = [customResume, ...prev.filter(r => r.id !== customResume.id)];
         try {
           localStorage.setItem('hiresmart_resumes', JSON.stringify(updated));
-        } catch (e) {}
+        } catch (e) { }
         return updated;
       });
     }
 
     const selectedResume = customResume || resumes.find(r => r.id === resumeId) || resumes[0];
-    const resumeUrl = selectedResume?.storageUrl || 
-      localStorage.getItem(`hiresmart_resume_file_${resumeId}`) || 
-      localStorage.getItem('hiresmart_latest_resume_url') || 
+    const resumeUrl = selectedResume?.storageUrl ||
+      localStorage.getItem(`hiresmart_resume_file_${resumeId}`) ||
+      localStorage.getItem('hiresmart_latest_resume_url') ||
       '';
 
     const newApp: Application = {
@@ -838,7 +838,7 @@ export function App() {
       const updated = prev.map(a => a.id === appId ? { ...a, status: status as any } : a);
       try {
         localStorage.setItem('hiresmart_applications', JSON.stringify(updated));
-      } catch (e) {}
+      } catch (e) { }
       return updated;
     });
     showToast(`Application updated to: ${status}`);
@@ -847,7 +847,7 @@ export function App() {
       if (localStorage.getItem('hiresmart_jwt')) {
         api.updateApplicationStatus(appId, status, notes, reason);
       }
-    } catch (e) {}
+    } catch (e) { }
   };
 
   const handleApproveJob = (jobId: number) => {
@@ -974,8 +974,8 @@ export function App() {
                     <JobsBrowse
                       jobs={jobs}
                       resumes={resumes}
-                      onApply={() => {}}
-                      onOpenUpload={() => {}}
+                      onApply={() => { }}
+                      onOpenUpload={() => { }}
                     />
                   </div>
                 )}
@@ -1036,7 +1036,7 @@ export function App() {
               const updated = [res, ...prev.filter(r => r.id !== res.id && r.originalFilename !== res.originalFilename)];
               try {
                 localStorage.setItem('hiresmart_resumes', JSON.stringify(updated));
-              } catch (e) {}
+              } catch (e) { }
               return updated;
             });
             setAnalysis(ana);
@@ -1060,7 +1060,7 @@ export function App() {
               const currentStored: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
               const updated = [liveJob, ...currentStored.filter(j => j.id !== liveJob.id && j.title !== liveJob.title)];
               localStorage.setItem('hiresmart_custom_jobs', JSON.stringify(updated));
-            } catch {}
+            } catch { }
             try {
               await api.createJob(newJob as any);
             } catch (e) {
@@ -1106,7 +1106,7 @@ export function App() {
   // ============================================================
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F3FF] text-[#111827]">
-      
+
       {/* Top Navbar */}
       <Navbar
         user={null}
@@ -1185,7 +1185,7 @@ export function App() {
         {activeTab === 'auth' && isSelectingRole && (
           <div className="max-w-2xl mx-auto my-8 animate-fade-in px-4">
             <div className="bg-white border border-purple-100 shadow-2xl rounded-3xl overflow-hidden p-6 sm:p-10">
-              
+
               {/* Header */}
               <div className="text-center mb-8">
                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#4338CA] to-[#7C3AED] flex items-center justify-center text-white mx-auto mb-4 shadow-lg shadow-[#4338CA]/25">
@@ -1264,7 +1264,7 @@ export function App() {
               {onboardingStep === 'seeker_education' && (
                 <form onSubmit={handleFinishSeekerOnboarding} className="space-y-4">
                   <div className="p-4 bg-[#F5F3FF] rounded-2xl border border-purple-100 space-y-3.5">
-                    
+
                     {/* State Selector */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">State / Region *</label>
@@ -1461,7 +1461,7 @@ export function App() {
         {activeTab === 'auth' && !isSelectingRole && (
           <div className="max-w-4xl mx-auto my-6 animate-fade-in">
             <div className="bg-white border border-slate-200/90 shadow-xl rounded-3xl overflow-hidden flex flex-col md:flex-row">
-            
+
               {/* LEFT BRAND PANEL (Exact Match to Blueprint Screens 2 & 3) */}
               <div className="md:w-5/12 bg-gradient-to-br from-[#111827] via-[#1e1b4b] to-[#4338CA] text-white p-8 flex flex-col justify-between relative overflow-hidden min-h-[280px]">
                 {/* Brand Header */}
@@ -1518,7 +1518,7 @@ export function App() {
 
               {/* RIGHT FORM PANEL (Exact Match to Blueprint Screens 2 & 3) */}
               <div className="md:w-7/12 p-6 sm:p-10 flex flex-col justify-center bg-white">
-                
+
                 {/* Form Headline */}
                 <div className="mb-6">
                   <h2 className="text-2xl font-extrabold text-[#111827] tracking-tight">
@@ -1614,18 +1614,16 @@ export function App() {
                       <button
                         type="button"
                         onClick={() => { setIsRegisterMode(false); setAuthError(''); setAuthSuccess(''); }}
-                        className={`flex-1 pb-3 text-center border-b-2 transition-all ${
-                          !isRegisterMode ? 'border-[#4338CA] text-[#4338CA]' : 'border-transparent text-slate-500 hover:text-slate-800'
-                        }`}
+                        className={`flex-1 pb-3 text-center border-b-2 transition-all ${!isRegisterMode ? 'border-[#4338CA] text-[#4338CA]' : 'border-transparent text-slate-500 hover:text-slate-800'
+                          }`}
                       >
                         Sign In
                       </button>
                       <button
                         type="button"
                         onClick={() => { setIsRegisterMode(true); setAuthError(''); setAuthSuccess(''); }}
-                        className={`flex-1 pb-3 text-center border-b-2 transition-all ${
-                          isRegisterMode ? 'border-[#4338CA] text-[#4338CA]' : 'border-transparent text-slate-500 hover:text-slate-800'
-                        }`}
+                        className={`flex-1 pb-3 text-center border-b-2 transition-all ${isRegisterMode ? 'border-[#4338CA] text-[#4338CA]' : 'border-transparent text-slate-500 hover:text-slate-800'
+                          }`}
                       >
                         Register Account
                       </button>
@@ -1637,18 +1635,16 @@ export function App() {
                         <button
                           type="button"
                           onClick={() => { setLoginWithOtpMode(false); setAuthError(''); setAuthSuccess(''); }}
-                          className={`py-2 rounded-lg transition-all ${
-                            !loginWithOtpMode ? 'bg-white text-[#4338CA] shadow-sm' : 'text-slate-500 hover:text-slate-800'
-                          }`}
+                          className={`py-2 rounded-lg transition-all ${!loginWithOtpMode ? 'bg-white text-[#4338CA] shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                            }`}
                         >
                           🔑 Password Sign In
                         </button>
                         <button
                           type="button"
                           onClick={() => { setLoginWithOtpMode(true); setAuthError(''); setAuthSuccess(''); }}
-                          className={`py-2 rounded-lg transition-all ${
-                            loginWithOtpMode ? 'bg-white text-[#4338CA] shadow-sm' : 'text-slate-500 hover:text-slate-800'
-                          }`}
+                          className={`py-2 rounded-lg transition-all ${loginWithOtpMode ? 'bg-white text-[#4338CA] shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                            }`}
                         >
                           📱 Sign In with OTP
                         </button>
@@ -1718,101 +1714,101 @@ export function App() {
                     ) : (
                       /* Standard Password / Registration Form */
                       <form onSubmit={handleAuthSubmit} className="space-y-4 text-sm">
-                      
-                      {/* REGISTRATION FIELDS */}
-                      {isRegisterMode && (
-                        <>
-                          <div className="grid grid-cols-2 gap-3">
+
+                        {/* REGISTRATION FIELDS */}
+                        {isRegisterMode && (
+                          <>
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <label className="block font-semibold text-slate-700 mb-1 text-sm">First Name *</label>
+                                <input
+                                  type="text" required placeholder="Alex" value={firstName}
+                                  onChange={(e) => setFirstName(e.target.value)}
+                                  className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
+                                />
+                              </div>
+                              <div>
+                                <label className="block font-semibold text-slate-700 mb-1 text-sm">Last Name *</label>
+                                <input
+                                  type="text" required placeholder="Johnson" value={lastName}
+                                  onChange={(e) => setLastName(e.target.value)}
+                                  className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
+                                />
+                              </div>
+                            </div>
+
                             <div>
-                              <label className="block font-semibold text-slate-700 mb-1 text-sm">First Name *</label>
-                              <input
-                                type="text" required placeholder="Alex" value={firstName}
-                                onChange={(e) => setFirstName(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
-                              />
+                              <label className="block font-semibold text-slate-700 mb-1 text-sm">Phone Number *</label>
+                              <div className="flex gap-2">
+                                <select
+                                  value={phoneCountryCode}
+                                  onChange={(e) => setPhoneCountryCode(e.target.value)}
+                                  className="px-2.5 py-2.5 rounded-xl border border-purple-200 bg-white text-slate-900 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#7C3AED] max-w-[140px]"
+                                >
+                                  {COUNTRY_CODES.map((c) => (
+                                    <option key={c.code} value={c.dialCode}>
+                                      {c.flag} {c.dialCode} ({c.code})
+                                    </option>
+                                  ))}
+                                </select>
+                                <input
+                                  type="tel"
+                                  required
+                                  placeholder="98765 43210"
+                                  value={phone}
+                                  onChange={(e) => setPhone(e.target.value.replace(/[^\d\s-]/g, ''))}
+                                  className="flex-1 px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
+                                />
+                              </div>
                             </div>
-                            <div>
-                              <label className="block font-semibold text-slate-700 mb-1 text-sm">Last Name *</label>
-                              <input
-                                type="text" required placeholder="Johnson" value={lastName}
-                                onChange={(e) => setLastName(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
-                              />
-                            </div>
-                          </div>
+                          </>
+                        )}
 
-                          <div>
-                            <label className="block font-semibold text-slate-700 mb-1 text-sm">Phone Number *</label>
-                            <div className="flex gap-2">
-                              <select
-                                value={phoneCountryCode}
-                                onChange={(e) => setPhoneCountryCode(e.target.value)}
-                                className="px-2.5 py-2.5 rounded-xl border border-purple-200 bg-white text-slate-900 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#7C3AED] max-w-[140px]"
-                              >
-                                {COUNTRY_CODES.map((c) => (
-                                  <option key={c.code} value={c.dialCode}>
-                                    {c.flag} {c.dialCode} ({c.code})
-                                  </option>
-                                ))}
-                              </select>
-                              <input
-                                type="tel"
-                                required
-                                placeholder="98765 43210"
-                                value={phone}
-                                onChange={(e) => setPhone(e.target.value.replace(/[^\d\s-]/g, ''))}
-                                className="flex-1 px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
-                              />
-                            </div>
-                          </div>
-                        </>
-                      )}
-
-                      {/* Email Input */}
-                      <div>
-                        <label className="block font-semibold text-slate-700 mb-1 text-sm">
-                          Email Address *
-                        </label>
-                        <input
-                          type="email" required value={email}
-                          placeholder="candidate@email.com or recruiter@company.com"
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
-                        />
-                      </div>
-
-                      {/* Password Input */}
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="block font-semibold text-slate-700 text-sm">Password *</label>
-                          {!isRegisterMode && (
-                            <button
-                              type="button"
-                              onClick={() => showToast('Password reset code will be sent to your registered email.', 'info')}
-                              className="text-xs text-[#7C3AED] hover:text-[#4338CA] font-medium"
-                            >
-                              Forgot Password?
-                            </button>
-                          )}
+                        {/* Email Input */}
+                        <div>
+                          <label className="block font-semibold text-slate-700 mb-1 text-sm">
+                            Email Address *
+                          </label>
+                          <input
+                            type="email" required value={email}
+                            placeholder="candidate@email.com or recruiter@company.com"
+                            onChange={(e) => setEmail(e.target.value)}
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
+                          />
                         </div>
-                        <input
-                          type="password" required minLength={6} value={password}
-                          placeholder="••••••••"
-                          onChange={(e) => setPassword(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
-                        />
-                      </div>
 
-                      {/* Submit Button */}
-                      <button
-                        type="submit"
-                        disabled={authLoading}
-                        className="w-full py-3 rounded-xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm shadow-md shadow-[#4338CA]/25 transition-all mt-4 flex items-center justify-center gap-2 disabled:opacity-50"
-                      >
-                        {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                        <span>{isRegisterMode ? 'Create Account & Continue' : 'Sign In'}</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
+                        {/* Password Input */}
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="block font-semibold text-slate-700 text-sm">Password *</label>
+                            {!isRegisterMode && (
+                              <button
+                                type="button"
+                                onClick={() => showToast('Password reset code will be sent to your registered email.', 'info')}
+                                className="text-xs text-[#7C3AED] hover:text-[#4338CA] font-medium"
+                              >
+                                Forgot Password?
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type="password" required minLength={6} value={password}
+                            placeholder="••••••••"
+                            onChange={(e) => setPassword(e.target.value)}
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
+                          />
+                        </div>
+
+                        {/* Submit Button */}
+                        <button
+                          type="submit"
+                          disabled={authLoading}
+                          className="w-full py-3 rounded-xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm shadow-md shadow-[#4338CA]/25 transition-all mt-4 flex items-center justify-center gap-2 disabled:opacity-50"
+                        >
+                          {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                          <span>{isRegisterMode ? 'Create Account & Continue' : 'Sign In'}</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
 
                       </form>
                     )}
@@ -1864,33 +1860,33 @@ export function App() {
           </div>
         )}
 
-      {/* VIEW 4: SCREEN 13 LOGOUT VIEW (Exact match to Blueprint Screen 13) */}
-      {activeTab === 'logout' && (
-        <div className="max-w-md mx-auto my-16 text-center animate-fade-in">
-          <div className="bg-white border border-slate-200/80 shadow-xl rounded-3xl p-8 sm:p-10 space-y-5">
-            <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm border border-emerald-200">
-              <Check className="w-10 h-10 stroke-[3]" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111827] tracking-tight">
-                You have been logged out!
-              </h1>
-              <p className="text-sm text-slate-500 mt-2">
-                Thank you for using HireSmart AI.
-              </p>
-            </div>
-            <div className="pt-3">
-              <button
-                onClick={() => setActiveTab('home')}
-                className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm shadow-md shadow-[#4338CA]/25 transition-all flex items-center justify-center gap-2"
-              >
-                <span>Back to Home</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+        {/* VIEW 4: SCREEN 13 LOGOUT VIEW (Exact match to Blueprint Screen 13) */}
+        {activeTab === 'logout' && (
+          <div className="max-w-md mx-auto my-16 text-center animate-fade-in">
+            <div className="bg-white border border-slate-200/80 shadow-xl rounded-3xl p-8 sm:p-10 space-y-5">
+              <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm border border-emerald-200">
+                <Check className="w-10 h-10 stroke-[3]" />
+              </div>
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111827] tracking-tight">
+                  You have been logged out!
+                </h1>
+                <p className="text-sm text-slate-500 mt-2">
+                  Thank you for using HireSmart AI.
+                </p>
+              </div>
+              <div className="pt-3">
+                <button
+                  onClick={() => setActiveTab('home')}
+                  className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm shadow-md shadow-[#4338CA]/25 transition-all flex items-center justify-center gap-2"
+                >
+                  <span>Back to Home</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
       </main>
 
       {/* Clean Enterprise Footer */}
