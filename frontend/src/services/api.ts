@@ -35,25 +35,46 @@ apiClient.interceptors.response.use(
   }
 );
 
+let cachedDeviceModel = '';
+
+// Pre-fetch high entropy values asynchronously on page load (for Chromium / Android / Edge)
+if (typeof window !== 'undefined' && (navigator as any)?.userAgentData?.getHighEntropyValues) {
+  (navigator as any).userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion'])
+    .then((hints: any) => {
+      if (hints?.model && typeof hints.model === 'string' && hints.model.trim().length > 0 && hints.model !== 'K') {
+        cachedDeviceModel = hints.model.trim();
+      }
+    })
+    .catch(() => {});
+}
+
 export const getDeviceModel = (): string => {
+  if (cachedDeviceModel) return cachedDeviceModel;
   try {
-    const uaData = (navigator as any).userAgentData;
-    if (uaData && uaData.model && typeof uaData.model === 'string' && uaData.model.trim().length > 0) {
-      return uaData.model.trim();
-    }
     const ua = navigator.userAgent || '';
+    const uaData = (navigator as any).userAgentData;
+    if (uaData && uaData.model && typeof uaData.model === 'string' && uaData.model.trim().length > 0 && uaData.model !== 'K') {
+      cachedDeviceModel = uaData.model.trim();
+      return cachedDeviceModel;
+    }
     const match = ua.match(/;\s*([A-Za-z0-9_\-\s]+?)\s+Build\//i);
-    if (match && match[1]) {
-      return match[1].trim();
+    if (match && match[1] && match[1].trim() !== 'K') {
+      cachedDeviceModel = match[1].trim();
+      return cachedDeviceModel;
+    }
+    const altMatch = ua.match(/;\s*([A-Za-z0-9_\-\s]+?)\s*\)/i);
+    if (altMatch && altMatch[1] && altMatch[1].trim() !== 'K' && altMatch[1].toLowerCase() !== 'wv' && altMatch[1].length > 2) {
+      cachedDeviceModel = altMatch[1].trim();
+      return cachedDeviceModel;
     }
     if (/iPhone/i.test(ua)) return 'Apple iPhone';
     if (/iPad/i.test(ua)) return 'Apple iPad';
     if (/Macintosh/i.test(ua)) return 'Apple Mac';
-    if (/Windows/i.test(ua)) return 'Windows PC';
+    if (/Windows NT 10.0|Windows NT 11.0/i.test(ua)) return 'Windows PC / Laptop';
     if (/Linux/i.test(ua)) return 'Linux Device';
-    return 'Web Client';
+    return '';
   } catch {
-    return 'Web Client';
+    return '';
   }
 };
 
