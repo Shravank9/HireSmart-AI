@@ -880,28 +880,34 @@ export function App() {
         />
 
         <div className="flex-1 flex flex-col min-w-0">
-          {/* Top Breadcrumb Header Bar */}
-          <header className="h-16 px-8 flex items-center justify-between border-b border-slate-100 bg-white sticky top-0 z-30">
-            <div className="text-sm font-semibold text-slate-500 flex items-center">
-              <span>
-                {currentUser.role === 'CANDIDATE' ? 'Candidate workspace' : (currentUser.role === 'RECRUITER' ? 'Recruiter workspace' : 'Admin workspace')}
-              </span>
-              <span className="mx-2.5 text-slate-300">/</span>
-              <span className="text-slate-900 font-bold capitalize">
-                {activeTab === 'candidate-dashboard' || activeTab === 'recruiter-dashboard' ? 'Dashboard' : activeTab.replace('-', ' ')}
-              </span>
+          {/* Top Header Bar (Clean MNC Standard) */}
+          <header className="h-16 px-6 sm:px-8 flex items-center justify-between border-b border-slate-200 bg-white sticky top-0 z-30">
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-slate-400 font-medium">HireSmart</span>
+              <span className="text-slate-300">/</span>
+              <h1 className="text-slate-900 font-bold text-sm sm:text-base capitalize">
+                {activeTab === 'candidate-dashboard' || activeTab === 'recruiter-dashboard' 
+                  ? 'Dashboard' 
+                  : activeTab === 'jobs' 
+                  ? 'Browse Jobs' 
+                  : activeTab.replace('-', ' ')}
+              </h1>
             </div>
 
+            {/* User Profile Pill */}
             <div className="flex items-center gap-3">
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 uppercase tracking-wider">
-                {currentUser.role}
-              </span>
-              <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-black flex items-center justify-center text-sm">
-                {currentUser.fullName?.[0] || currentUser.email?.[0] || 'U'}
+              <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-xs sm:text-sm shadow-sm">
+                {currentUser.fullName 
+                  ? currentUser.fullName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() 
+                  : (currentUser.email?.[0]?.toUpperCase() || 'U')}
               </div>
-              <div className="text-left hidden sm:block">
-                <span className="text-sm font-bold text-slate-900 block leading-tight">{currentUser.fullName}</span>
-                <span className="text-[11px] text-slate-400 capitalize">{currentUser.role === 'CANDIDATE' ? 'Job seeker' : (currentUser.role === 'RECRUITER' ? 'Recruiter' : 'Admin')}</span>
+              <div className="text-left">
+                <span className="text-xs sm:text-sm font-semibold text-slate-900 block leading-tight">
+                  {currentUser.fullName || currentUser.email}
+                </span>
+                <span className="text-[11px] text-slate-500 font-medium capitalize">
+                  {currentUser.role === 'CANDIDATE' ? 'Job Seeker' : currentUser.role === 'RECRUITER' ? 'Recruiter' : 'SuperAdmin'}
+                </span>
               </div>
             </div>
           </header>
