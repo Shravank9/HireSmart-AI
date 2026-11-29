@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Users, 
   Briefcase, 
@@ -11,7 +11,9 @@ import {
   Award,
   ExternalLink,
   Eye,
-  Filter
+  Filter,
+  Search,
+  Check
 } from 'lucide-react';
 import { Application, Job } from '../../types';
 import { ResumeViewerModal } from './ResumeViewerModal';
@@ -32,13 +34,23 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
   onOpenCreateJobModal
 }) => {
   const [selectedStage, setSelectedStage] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [viewingResumeApp, setViewingResumeApp] = useState<Application | null>(null);
 
   const STAGES = ['ALL', 'APPLIED', 'UNDER_REVIEW', 'SHORTLISTED', 'INTERVIEW_SCHEDULED', 'SELECTED', 'REJECTED'];
 
-  const filteredApps = selectedStage === 'ALL' 
-    ? applications 
-    : applications.filter(a => a.status === selectedStage);
+  const filteredApps = useMemo(() => {
+    return applications.filter(a => {
+      const matchesStage = selectedStage === 'ALL' || a.status === selectedStage;
+      const q = searchQuery.toLowerCase().trim();
+      const matchesSearch = !q || 
+        a.candidateName?.toLowerCase().includes(q) ||
+        a.candidateEmail?.toLowerCase().includes(q) ||
+        a.jobTitle?.toLowerCase().includes(q) ||
+        a.matchedSkills?.some(s => s.toLowerCase().includes(q));
+      return matchesStage && matchesSearch;
+    });
+  }, [applications, selectedStage, searchQuery]);
 
   const activeJobsCount = jobs.filter(j => j.status === 'ACTIVE' || j.approvalStatus === 'APPROVED' || !j.approvalStatus).length;
   const applicationsCount = applications.length;
@@ -153,7 +165,7 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
           
           {/* Stage Filter */}
           <div className="flex flex-wrap gap-1.5">
-            {STAGES.slice(0, 4).map((s) => (
+            {STAGES.slice(0, 5).map((s) => (
               <button
                 key={s}
                 onClick={() => setSelectedStage(s)}
@@ -169,32 +181,60 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
           </div>
         </div>
 
+        {/* Real-time Fast Candidate Search Bar */}
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search applicants by name, role, skill (e.g. Java, React), or email..."
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 focus:bg-white transition-all"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
         {/* Applications List */}
         {filteredApps.length === 0 ? (
           <div className="text-center py-10 text-slate-400 text-xs">
-            No applications found for this stage filter.
+            {searchQuery ? `No candidates found matching "${searchQuery}".` : 'No applications found in this stage.'}
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
             {filteredApps.map((app) => (
               <div 
                 key={app.id}
-                className="py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/50 px-2 rounded-xl transition-all"
+                className="py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/80 px-3 rounded-2xl transition-all cursor-pointer group"
+                onClick={() => setViewingResumeApp(app)}
               >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-purple-100 text-[#4338CA] font-black text-sm flex items-center justify-center">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-10 h-10 rounded-2xl bg-blue-100 group-hover:bg-blue-600 group-hover:text-white text-blue-700 font-black text-sm flex items-center justify-center transition-colors shrink-0">
                     {app.candidateName?.[0] || 'C'}
                   </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900">{app.candidateName || 'Candidate'}</h4>
-                    <span className="text-xs text-slate-500">{app.jobTitle || 'Applied Role'}</span>
+                  <div className="truncate">
+                    <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors truncate">
+                      {app.candidateName || 'Candidate'}
+                    </h4>
+                    <span className="text-xs text-slate-500 truncate block">
+                      {app.jobTitle || 'Applied Role'} • {app.candidateEmail}
+                    </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4">
+                <div 
+                  className="flex items-center gap-3 shrink-0"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   {app.matchScore ? (
                     <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold flex items-center gap-1">
-                      <Sparkles className="w-3 h-3" />
+                      <Sparkles className="w-3 h-3 text-emerald-600" />
                       {Math.round(app.matchScore)}% Match
                     </span>
                   ) : (
@@ -202,24 +242,23 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
                       Under Review
                     </span>
                   )}
-                  <span className="text-xs text-slate-400 font-medium">Applied 2h ago</span>
                   
                   {/* Action Buttons */}
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setViewingResumeApp(app)}
-                      className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-xs font-bold flex items-center gap-1 transition-colors"
-                      title="View Candidate Resume in App"
+                      className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
+                      title="View Candidate Resume in App (0ms Load)"
                     >
-                      <Eye className="w-3.5 h-3.5 text-blue-600" />
+                      <Eye className="w-3.5 h-3.5" />
                       <span>Resume</span>
                     </button>
                     <button
                       onClick={() => onOpenScheduleModal(app)}
-                      className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-1"
+                      className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all"
                     >
-                      <Calendar className="w-3 h-3" />
-                      <span>Interview</span>
+                      <Calendar className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Interview</span>
                     </button>
                   </div>
                 </div>
@@ -229,12 +268,15 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
         )}
       </div>
 
-      {/* In-App Candidate Profile & Resume Viewer Modal */}
+      {/* In-App Ultra-Fast Candidate Profile & Resume Viewer Modal */}
       <ResumeViewerModal
         isOpen={!!viewingResumeApp}
         onClose={() => setViewingResumeApp(null)}
         application={viewingResumeApp}
+        allApplications={filteredApps}
+        onSelectApplication={setViewingResumeApp}
         onScheduleInterview={onOpenScheduleModal}
+        onUpdateStatus={onUpdateStatus}
       />
 
     </div>
