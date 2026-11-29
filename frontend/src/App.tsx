@@ -867,7 +867,7 @@ export function App() {
   // ============================================================
   if (currentUser) {
     return (
-      <div className="min-h-screen flex bg-[#F5F3FF] text-[#111827]">
+      <div className="min-h-screen flex bg-slate-50 text-slate-900">
         {/* Left Fixed Sidebar matching user reference UI */}
         <Sidebar
           user={currentUser}
@@ -1092,8 +1092,8 @@ export function App() {
         />
 
         {toast && (
-          <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#4338CA] text-white font-bold text-xs shadow-xl animate-slide-up border border-purple-400">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#EC4899]" />
+          <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white font-semibold text-xs shadow-xl animate-slide-up border border-slate-700">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-400" />
             <span>{toast.message}</span>
           </div>
         )}
@@ -1105,7 +1105,7 @@ export function App() {
   // 2. UNAUTHENTICATED: LOGIN & REGISTRATION PORTAL
   // ============================================================
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F3FF] text-[#111827]">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
 
       {/* Top Navbar */}
       <Navbar
@@ -1120,19 +1120,19 @@ export function App() {
         {/* VIEW 3A: ONBOARDING ROLE SELECTION & SUPERSET PROFILE SETUP */}
         {(activeTab === 'auth' || activeTab === 'home') && isSelectingRole && (
           <div className="max-w-2xl mx-auto my-8 animate-fade-in px-4">
-            <div className="bg-white border border-purple-100 shadow-2xl rounded-3xl overflow-hidden p-6 sm:p-10">
+            <div className="bg-white border border-slate-200 shadow-xl rounded-2xl overflow-hidden p-6 sm:p-10">
 
               {/* Header */}
               <div className="text-center mb-8">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#4338CA] to-[#7C3AED] flex items-center justify-center text-white mx-auto mb-4 shadow-lg shadow-[#4338CA]/25">
-                  <Sparkles className="w-7 h-7 text-[#EC4899]" />
+                <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4 border border-blue-100 shadow-sm">
+                  <Briefcase className="w-6 h-6" />
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-black text-[#111827] tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                   {onboardingStep === 'role' && "What are you looking for?"}
                   {onboardingStep === 'seeker_education' && "Educational Qualifications"}
                   {onboardingStep === 'recruiter_company' && "Company & Hiring Profile"}
                 </h1>
-                <p className="text-xs sm:text-sm text-purple-700/80 mt-1.5 font-medium max-w-md mx-auto">
+                <p className="text-xs sm:text-sm text-slate-500 mt-1.5 font-medium max-w-md mx-auto">
                   {onboardingStep === 'role' && "Choose how you would like to use HireSmart AI to personalize your dashboard"}
                   {onboardingStep === 'seeker_education' && "Connect your college & degree to unlock explainable AI job matches"}
                   {onboardingStep === 'recruiter_company' && "Set up your recruiter profile to start publishing job listings and hiring"}
@@ -1146,23 +1146,23 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => handleSelectRole('CANDIDATE')}
-                    className="group relative p-6 rounded-2xl border-2 border-purple-100 hover:border-[#4338CA] bg-gradient-to-b from-[#F5F3FF] to-white hover:shadow-xl transition-all text-left flex flex-col justify-between"
+                    className="group relative p-6 rounded-2xl border-2 border-slate-200 hover:border-blue-600 bg-white hover:bg-blue-50/20 hover:shadow-lg transition-all text-left flex flex-col justify-between"
                   >
                     <div>
-                      <div className="w-12 h-12 rounded-xl bg-[#4338CA] text-white flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-md shadow-[#4338CA]/25">
+                      <div className="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center mb-4 group-hover:scale-105 transition-transform shadow-sm">
                         <GraduationCap className="w-6 h-6" />
                       </div>
-                      <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-[#4338CA] mb-2">
+                      <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 mb-2">
                         Candidate & Student
                       </div>
-                      <h3 className="text-lg font-black text-[#111827] mb-2">
+                      <h3 className="text-lg font-bold text-slate-900 mb-2">
                         I am a Job Seeker
                       </h3>
                       <p className="text-xs text-slate-600 leading-relaxed mb-4">
                         Search verified jobs, analyze your resume with AI scoring, and practice real-time AI mock interviews.
                       </p>
                     </div>
-                    <div className="flex items-center text-xs font-bold text-[#4338CA] group-hover:translate-x-1 transition-transform pt-2 border-t border-purple-100">
+                    <div className="flex items-center text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform pt-2 border-t border-slate-100">
                       <span>Continue as Seeker</span>
                       <ArrowRight className="w-4 h-4 ml-1" />
                     </div>
@@ -1172,23 +1172,23 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => handleSelectRole('RECRUITER')}
-                    className="group relative p-6 rounded-2xl border-2 border-purple-100 hover:border-[#7C3AED] bg-gradient-to-b from-[#F5F3FF] to-white hover:shadow-xl transition-all text-left flex flex-col justify-between"
+                    className="group relative p-6 rounded-2xl border-2 border-slate-200 hover:border-blue-600 bg-white hover:bg-blue-50/20 hover:shadow-lg transition-all text-left flex flex-col justify-between"
                   >
                     <div>
-                      <div className="w-12 h-12 rounded-xl bg-[#7C3AED] text-white flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-md shadow-[#7C3AED]/25">
+                      <div className="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center mb-4 group-hover:scale-105 transition-transform shadow-sm">
                         <Building className="w-6 h-6" />
                       </div>
-                      <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-[#7C3AED] mb-2">
+                      <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 mb-2">
                         Employer & HR
                       </div>
-                      <h3 className="text-lg font-black text-[#111827] mb-2">
+                      <h3 className="text-lg font-bold text-slate-900 mb-2">
                         I am a Recruiter
                       </h3>
                       <p className="text-xs text-slate-600 leading-relaxed mb-4">
                         Post job listings, screen candidates from colleges across India, review AI interview reports, and hire top talent.
                       </p>
                     </div>
-                    <div className="flex items-center text-xs font-bold text-[#7C3AED] group-hover:translate-x-1 transition-transform pt-2 border-t border-purple-100">
+                    <div className="flex items-center text-xs font-bold text-slate-900 group-hover:translate-x-1 transition-transform pt-2 border-t border-slate-100">
                       <span>Continue as Recruiter</span>
                       <ArrowRight className="w-4 h-4 ml-1" />
                     </div>
@@ -1199,7 +1199,7 @@ export function App() {
               {/* STEP 2: JOB SEEKER SUPERSET EDUCATION FORM */}
               {onboardingStep === 'seeker_education' && (
                 <form onSubmit={handleFinishSeekerOnboarding} className="space-y-4">
-                  <div className="p-4 bg-[#F5F3FF] rounded-2xl border border-purple-100 space-y-3.5">
+                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3.5">
 
                     {/* State Selector */}
                     <div>
@@ -1216,7 +1216,7 @@ export function App() {
                             setSelectedCollegeOption('Other (Not in list)');
                           }
                         }}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 bg-white text-slate-900 text-xs font-semibold focus:ring-2 focus:ring-[#7C3AED]"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs font-semibold focus:ring-2 focus:ring-blue-500"
                       >
                         {INDIAN_STATES.map((st) => (
                           <option key={st} value={st}>{st}</option>
@@ -1230,7 +1230,7 @@ export function App() {
                       <select
                         value={selectedCollegeOption}
                         onChange={(e) => setSelectedCollegeOption(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 bg-white text-slate-900 text-xs font-semibold focus:ring-2 focus:ring-[#7C3AED]"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs font-semibold focus:ring-2 focus:ring-blue-500"
                       >
                         {(POPULAR_INDIAN_COLLEGES[selectedState] || []).map((col) => (
                           <option key={col} value={col}>{col}</option>
@@ -1241,8 +1241,8 @@ export function App() {
 
                     {/* If 'Other' College selected -> Dynamic text input */}
                     {(selectedCollegeOption === 'Other (Not in list)' || selectedCollegeOption === 'Other') && (
-                      <div className="animate-fade-in p-3 rounded-xl bg-purple-50 border border-purple-200">
-                        <label className="block text-xs font-bold text-purple-900 mb-1">
+                      <div className="animate-fade-in p-3 rounded-xl bg-blue-50/50 border border-blue-200">
+                        <label className="block text-xs font-bold text-slate-800 mb-1">
                           Enter your College / University Name *
                         </label>
                         <input
@@ -1251,7 +1251,7 @@ export function App() {
                           placeholder="e.g. Government Degree College, Hyderabad"
                           value={customCollege}
                           onChange={(e) => setCustomCollege(e.target.value)}
-                          className="w-full px-3.5 py-2 rounded-lg border border-purple-300 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-[#7C3AED] font-medium"
+                          className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 font-medium"
                         />
                       </div>
                     )}
@@ -1262,7 +1262,7 @@ export function App() {
                       <select
                         value={selectedDegreeOption}
                         onChange={(e) => setSelectedDegreeOption(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 bg-white text-slate-900 text-xs font-semibold focus:ring-2 focus:ring-[#7C3AED]"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs font-semibold focus:ring-2 focus:ring-blue-500"
                       >
                         {DEGREES_LIST.map((deg) => (
                           <option key={deg} value={deg}>{deg}</option>
@@ -1272,8 +1272,8 @@ export function App() {
 
                     {/* If 'Other' Degree selected -> Dynamic text input */}
                     {selectedDegreeOption === 'Other Degree / Branch' && (
-                      <div className="animate-fade-in p-3 rounded-xl bg-purple-50 border border-purple-200">
-                        <label className="block text-xs font-bold text-purple-900 mb-1">
+                      <div className="animate-fade-in p-3 rounded-xl bg-blue-50/50 border border-blue-200">
+                        <label className="block text-xs font-bold text-slate-800 mb-1">
                           Enter your Degree & Specialization *
                         </label>
                         <input
@@ -1282,7 +1282,7 @@ export function App() {
                           placeholder="e.g. B.Tech in Artificial Intelligence & Data Science"
                           value={customDegree}
                           onChange={(e) => setCustomDegree(e.target.value)}
-                          className="w-full px-3.5 py-2 rounded-lg border border-purple-300 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-[#7C3AED] font-medium"
+                          className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 font-medium"
                         />
                       </div>
                     )}
@@ -1294,7 +1294,7 @@ export function App() {
                         <select
                           value={graduationYear}
                           onChange={(e) => setGraduationYear(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 bg-white text-slate-900 text-xs font-semibold focus:ring-2 focus:ring-[#7C3AED]"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs font-semibold focus:ring-2 focus:ring-blue-500"
                         >
                           {GRADUATION_YEARS.map((yr) => (
                             <option key={yr} value={yr}>{yr}</option>
@@ -1308,7 +1308,7 @@ export function App() {
                           placeholder="e.g. 8.75 CGPA or 85%"
                           value={cgpa}
                           onChange={(e) => setCgpa(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-[#7C3AED]"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
                     </div>
@@ -1324,7 +1324,7 @@ export function App() {
                     </button>
                     <button
                       type="submit"
-                      className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-xs shadow-md shadow-[#4338CA]/25 flex items-center justify-center gap-2"
+                      className="flex-1 py-3 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-2"
                     >
                       <span>Save & Enter Candidate Dashboard</span>
                       <ArrowRight className="w-4 h-4" />
@@ -1336,7 +1336,7 @@ export function App() {
               {/* STEP 3: RECRUITER COMPANY PROFILE FORM */}
               {onboardingStep === 'recruiter_company' && (
                 <form onSubmit={handleFinishRecruiterOnboarding} className="space-y-4">
-                  <div className="p-4 bg-[#F5F3FF] rounded-2xl border border-purple-100 space-y-3.5">
+                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3.5">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">Company / Organization Name *</label>
                       <input
@@ -1345,7 +1345,7 @@ export function App() {
                         placeholder="e.g. Acme Corporation or TechCorp India"
                         value={companyName}
                         onChange={(e) => setCompanyName(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-[#7C3AED] font-medium"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 font-medium"
                       />
                     </div>
                     <div>
@@ -1355,7 +1355,7 @@ export function App() {
                         placeholder="https://company.example.com"
                         value={companyWebsite}
                         onChange={(e) => setCompanyWebsite(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-[#7C3AED]"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
                     <div>
@@ -1365,7 +1365,7 @@ export function App() {
                         min="1"
                         value={vacanciesCount}
                         onChange={(e) => setVacanciesCount(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-[#7C3AED]"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
                   </div>
@@ -1380,7 +1380,7 @@ export function App() {
                     </button>
                     <button
                       type="submit"
-                      className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-xs shadow-md shadow-[#4338CA]/25 flex items-center justify-center gap-2"
+                      className="flex-1 py-3 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-2"
                     >
                       <span>Save & Enter Recruiter Dashboard</span>
                       <ArrowRight className="w-4 h-4" />
@@ -1398,58 +1398,47 @@ export function App() {
           <div className="max-w-4xl mx-auto my-6 animate-fade-in">
             <div className="bg-white border border-slate-200/90 shadow-xl rounded-3xl overflow-hidden flex flex-col md:flex-row">
 
-              {/* LEFT BRAND PANEL (Exact Match to Blueprint Screens 2 & 3) */}
-              <div className="md:w-5/12 bg-gradient-to-br from-[#111827] via-[#1e1b4b] to-[#4338CA] text-white p-8 flex flex-col justify-between relative overflow-hidden min-h-[280px]">
+              {/* LEFT BRAND PANEL (Clean Blue & White) */}
+              <div className="md:w-5/12 bg-blue-600 text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden min-h-[300px]">
                 {/* Brand Header */}
-                <div className="flex items-center gap-2.5 relative z-10">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#4338CA] to-[#7C3AED] flex items-center justify-center text-white font-bold shadow-md">
-                    <Sparkles className="w-5 h-5 fill-current text-[#EC4899]" />
+                <div className="relative z-10 flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white font-bold">
+                    <Briefcase className="w-4 h-4 text-white" />
                   </div>
-                  <span className="text-xl font-black tracking-tight">HireSmart <span className="text-[#EC4899]">AI</span></span>
+                  <span className="text-xl font-bold tracking-tight text-white">HireSmart <span className="text-blue-200">AI</span></span>
                 </div>
 
-                {/* Center Copy & Graphic */}
+                {/* Center Copy */}
                 <div className="my-8 relative z-10 space-y-4">
-                  {!isRegisterMode ? (
-                    <>
-                      <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
-                        Smart Talent Management
-                      </h2>
-                      <p className="text-xs text-purple-200/90 leading-relaxed">
-                        Your next opportunity is just a login away. Verified companies, direct applications, and explainable AI candidate ranking.
-                      </p>
-                      <div className="pt-4 flex justify-center">
-                        <div className="w-24 h-24 rounded-3xl bg-[#7C3AED]/20 border border-purple-400/30 backdrop-blur-md flex items-center justify-center text-4xl shadow-inner">
-                          💼
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
-                        Join our community and unlock new opportunities
-                      </h2>
-                      <p className="text-xs text-purple-200/90 leading-relaxed">
-                        Create your verified profile, connect your college, and let top tech recruiters discover you automatically.
-                      </p>
-                      <div className="pt-4 flex justify-center">
-                        <div className="w-24 h-24 rounded-3xl bg-[#7C3AED]/20 border border-purple-400/30 backdrop-blur-md flex items-center justify-center text-4xl shadow-inner">
-                          🚀
-                        </div>
-                      </div>
-                    </>
-                  )}
+                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug text-white">
+                    {!isRegisterMode ? 'Smart Talent Management' : 'Create Your Account'}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-blue-100 leading-relaxed">
+                    {!isRegisterMode
+                      ? 'Your next opportunity is just a login away. Verified companies, direct applications, and explainable AI candidate ranking.'
+                      : 'Join HireSmart AI to build your profile, showcase your skills, and get discovered by top tech employers.'
+                    }
+                  </p>
+
+                  <div className="pt-2 space-y-2.5 text-xs text-blue-100">
+                    <div className="flex items-center gap-2">
+                      <Check className="w-4 h-4 text-blue-200 shrink-0 stroke-[2.5]" />
+                      <span>100% Admin-Verified Vacancies</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="w-4 h-4 text-blue-200 shrink-0 stroke-[2.5]" />
+                      <span>4-Factor AI Resume Match Scoring</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="w-4 h-4 text-blue-200 shrink-0 stroke-[2.5]" />
+                      <span>Interactive AI Video Mock Interviews</span>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Bottom Trust Tag */}
-                <div className="relative z-10 flex items-center gap-2 text-[11px] text-purple-300 font-semibold border-t border-white/10 pt-4">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Enterprise 2FA & Google OAuth 2.0</span>
+                <div className="relative z-10 text-[11px] text-blue-200 font-medium">
+                  Simple • Clean • Fast
                 </div>
-
-                {/* Decorative Background Blur */}
-                <div className="absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-[#EC4899]/20 blur-2xl pointer-events-none" />
-                <div className="absolute -left-12 -top-12 w-48 h-48 rounded-full bg-[#7C3AED]/20 blur-2xl pointer-events-none" />
               </div>
 
               {/* RIGHT FORM PANEL (Exact Match to Blueprint Screens 2 & 3) */}
@@ -1457,10 +1446,10 @@ export function App() {
 
                 {/* Form Headline */}
                 <div className="mb-6">
-                  <h2 className="text-2xl font-extrabold text-[#111827] tracking-tight">
+                  <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
                     {!isRegisterMode ? 'Welcome Back!' : 'Create Your Account'}
                   </h2>
-                  <p className="text-xs text-purple-600/80 mt-1 font-medium">
+                  <p className="text-xs text-slate-500 mt-1 font-medium">
                     {!isRegisterMode ? 'Sign in to continue your journey' : 'Join HireSmart AI in just a few seconds'}
                   </p>
                 </div>
@@ -1473,8 +1462,8 @@ export function App() {
                   </div>
                 )}
                 {authSuccess && (
-                  <div className="mb-4 p-3 rounded-xl bg-purple-50 border border-purple-200 text-purple-900 text-xs flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 text-[#7C3AED]" />
+                  <div className="mb-4 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-600" />
                     <span>{authSuccess}</span>
                   </div>
                 )}
@@ -1482,11 +1471,11 @@ export function App() {
                 {/* OTP SCREEN */}
                 {isOtpStep ? (
                   <form onSubmit={handleVerifyOtp} className="space-y-4 text-center">
-                    <div className="w-14 h-14 rounded-2xl bg-purple-50 text-[#7C3AED] flex items-center justify-center mx-auto mb-2 border border-purple-100">
-                      <Mail className="w-7 h-7" />
+                    <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2 border border-blue-100">
+                      <Mail className="w-6 h-6" />
                     </div>
                     <div>
-                      <h2 className="text-xl font-bold text-[#111827]">Verify Your Email</h2>
+                      <h2 className="text-xl font-bold text-slate-900">Verify Your Email</h2>
                       <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
                         A 6-digit verification code was sent to <strong>{email}</strong>.
                       </p>
@@ -1506,7 +1495,7 @@ export function App() {
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                         placeholder="••••••"
-                        className="w-full text-center font-mono font-bold text-2xl py-2.5 rounded-xl border border-purple-200 text-[#4338CA] tracking-widest focus:outline-none focus:ring-2 focus:ring-[#7C3AED] bg-purple-50/50"
+                        className="w-full text-center font-mono font-bold text-2xl py-2.5 rounded-xl border border-slate-200 text-blue-600 tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500 bg-blue-50/30"
                       />
                       <div className="flex items-center justify-between text-[11px] pt-1 text-slate-500">
                         <span>Check your inbox & spam folder</span>
@@ -1514,7 +1503,7 @@ export function App() {
                           type="button"
                           onClick={handleResendOtp}
                           disabled={authLoading}
-                          className="text-[#7C3AED] hover:underline font-semibold disabled:opacity-50"
+                          className="text-blue-600 hover:underline font-semibold disabled:opacity-50"
                         >
                           Resend Code
                         </button>
@@ -1535,7 +1524,7 @@ export function App() {
                       <button
                         type="submit"
                         disabled={authLoading}
-                        className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-xs shadow-md shadow-[#4338CA]/25 disabled:opacity-50 flex items-center gap-1.5"
+                        className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm disabled:opacity-50 flex items-center gap-1.5"
                       >
                         {authLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                         <span>Verify & Enter</span>
@@ -1550,7 +1539,7 @@ export function App() {
                       <button
                         type="button"
                         onClick={() => { setIsRegisterMode(false); setAuthError(''); setAuthSuccess(''); }}
-                        className={`flex-1 pb-3 text-center border-b-2 transition-all ${!isRegisterMode ? 'border-[#4338CA] text-[#4338CA]' : 'border-transparent text-slate-500 hover:text-slate-800'
+                        className={`flex-1 pb-3 text-center border-b-2 transition-all ${!isRegisterMode ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
                           }`}
                       >
                         Sign In
@@ -1558,7 +1547,7 @@ export function App() {
                       <button
                         type="button"
                         onClick={() => { setIsRegisterMode(true); setAuthError(''); setAuthSuccess(''); }}
-                        className={`flex-1 pb-3 text-center border-b-2 transition-all ${isRegisterMode ? 'border-[#4338CA] text-[#4338CA]' : 'border-transparent text-slate-500 hover:text-slate-800'
+                        className={`flex-1 pb-3 text-center border-b-2 transition-all ${isRegisterMode ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
                           }`}
                       >
                         Register Account
@@ -1567,11 +1556,11 @@ export function App() {
 
                     {/* Sign In Method Toggle: Password vs OTP (when signing in) */}
                     {!isRegisterMode && (
-                      <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F5F3FF] rounded-xl mb-4 text-xs font-bold text-slate-600 border border-purple-100">
+                      <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl mb-4 text-xs font-bold text-slate-600 border border-slate-200">
                         <button
                           type="button"
                           onClick={() => { setLoginWithOtpMode(false); setAuthError(''); setAuthSuccess(''); }}
-                          className={`py-2 rounded-lg transition-all ${!loginWithOtpMode ? 'bg-white text-[#4338CA] shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                          className={`py-2 rounded-lg transition-all ${!loginWithOtpMode ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
                             }`}
                         >
                           🔑 Password Sign In
@@ -1579,7 +1568,7 @@ export function App() {
                         <button
                           type="button"
                           onClick={() => { setLoginWithOtpMode(true); setAuthError(''); setAuthSuccess(''); }}
-                          className={`py-2 rounded-lg transition-all ${loginWithOtpMode ? 'bg-white text-[#4338CA] shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                          className={`py-2 rounded-lg transition-all ${loginWithOtpMode ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
                             }`}
                         >
                           📱 Sign In with OTP
@@ -1598,7 +1587,7 @@ export function App() {
                             type="email" required value={email}
                             placeholder="name@company.com or candidate@email.com"
                             onChange={(e) => setEmail(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                           />
                         </div>
 
@@ -1607,7 +1596,7 @@ export function App() {
                             type="button"
                             onClick={handleSendLoginOtp}
                             disabled={authLoading || !email}
-                            className="w-full py-3 rounded-xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm shadow-md shadow-[#4338CA]/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                            className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                           >
                             {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                             <span>Send 6-Digit Login Code</span>
@@ -1622,7 +1611,7 @@ export function App() {
                                   type="button"
                                   onClick={handleSendLoginOtp}
                                   disabled={authLoading}
-                                  className="text-xs text-[#7C3AED] hover:text-[#4338CA] font-bold"
+                                  className="text-xs text-blue-600 hover:text-blue-700 font-bold"
                                 >
                                   Resend Code
                                 </button>
@@ -1631,14 +1620,14 @@ export function App() {
                                 type="text" maxLength={6} required value={loginOtpCode}
                                 placeholder="••••••"
                                 onChange={(e) => setLoginOtpCode(e.target.value)}
-                                className="w-full px-3.5 py-3 rounded-xl border border-purple-200 text-slate-900 bg-white text-center font-mono font-bold tracking-widest text-xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                                className="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-slate-900 bg-white text-center font-mono font-bold tracking-widest text-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
                               />
                             </div>
 
                             <button
                               type="submit"
                               disabled={authLoading || loginOtpCode.length !== 6}
-                              className="w-full py-3 rounded-xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm shadow-md shadow-[#4338CA]/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                              className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                             >
                               {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                               <span>Verify & Sign In</span>
@@ -1660,7 +1649,7 @@ export function App() {
                                 <input
                                   type="text" required placeholder="Alex" value={firstName}
                                   onChange={(e) => setFirstName(e.target.value)}
-                                  className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
+                                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                                 />
                               </div>
                               <div>
@@ -1668,7 +1657,7 @@ export function App() {
                                 <input
                                   type="text" required placeholder="Johnson" value={lastName}
                                   onChange={(e) => setLastName(e.target.value)}
-                                  className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
+                                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                                 />
                               </div>
                             </div>
@@ -1679,7 +1668,7 @@ export function App() {
                                 <select
                                   value={phoneCountryCode}
                                   onChange={(e) => setPhoneCountryCode(e.target.value)}
-                                  className="px-2.5 py-2.5 rounded-xl border border-purple-200 bg-white text-slate-900 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#7C3AED] max-w-[140px]"
+                                  className="px-2.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 max-w-[140px]"
                                 >
                                   {COUNTRY_CODES.map((c) => (
                                     <option key={c.code} value={c.dialCode}>
@@ -1693,7 +1682,7 @@ export function App() {
                                   placeholder="98765 43210"
                                   value={phone}
                                   onChange={(e) => setPhone(e.target.value.replace(/[^\d\s-]/g, ''))}
-                                  className="flex-1 px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
+                                  className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                                 />
                               </div>
                             </div>
@@ -1709,7 +1698,7 @@ export function App() {
                             type="email" required value={email}
                             placeholder="candidate@email.com or recruiter@company.com"
                             onChange={(e) => setEmail(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                           />
                         </div>
 
@@ -1721,7 +1710,7 @@ export function App() {
                               <button
                                 type="button"
                                 onClick={() => showToast('Password reset code will be sent to your registered email.', 'info')}
-                                className="text-xs text-[#7C3AED] hover:text-[#4338CA] font-medium"
+                                className="text-xs text-blue-600 hover:text-blue-700 font-medium"
                               >
                                 Forgot Password?
                               </button>
@@ -1731,7 +1720,7 @@ export function App() {
                             type="password" required minLength={6} value={password}
                             placeholder="••••••••"
                             onChange={(e) => setPassword(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-sm"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                           />
                         </div>
 
@@ -1739,7 +1728,7 @@ export function App() {
                         <button
                           type="submit"
                           disabled={authLoading}
-                          className="w-full py-3 rounded-xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm shadow-md shadow-[#4338CA]/25 transition-all mt-4 flex items-center justify-center gap-2 disabled:opacity-50"
+                          className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all mt-4 flex items-center justify-center gap-2 disabled:opacity-50"
                         >
                           {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                           <span>{isRegisterMode ? 'Create Account & Continue' : 'Sign In'}</span>
@@ -1769,7 +1758,7 @@ export function App() {
                           <button
                             type="button"
                             onClick={() => { setIsRegisterMode(true); setAuthError(''); setAuthSuccess(''); }}
-                            className="font-bold text-[#4338CA] hover:text-[#7C3AED] underline ml-1"
+                            className="font-bold text-blue-600 hover:text-blue-700 underline ml-1"
                           >
                             Register Now
                           </button>
@@ -1780,7 +1769,7 @@ export function App() {
                           <button
                             type="button"
                             onClick={() => { setIsRegisterMode(false); setAuthError(''); setAuthSuccess(''); }}
-                            className="font-bold text-[#4338CA] hover:text-[#7C3AED] underline ml-1"
+                            className="font-bold text-blue-600 hover:text-blue-700 underline ml-1"
                           >
                             Sign In
                           </button>
@@ -1799,12 +1788,12 @@ export function App() {
         {/* VIEW 4: SCREEN 13 LOGOUT VIEW (Exact match to Blueprint Screen 13) */}
         {activeTab === 'logout' && (
           <div className="max-w-md mx-auto my-16 text-center animate-fade-in">
-            <div className="bg-white border border-slate-200/80 shadow-xl rounded-3xl p-8 sm:p-10 space-y-5">
-              <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm border border-emerald-200">
-                <Check className="w-10 h-10 stroke-[3]" />
+            <div className="bg-white border border-slate-200 shadow-xl rounded-2xl p-8 sm:p-10 space-y-5">
+              <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto shadow-sm border border-emerald-200">
+                <Check className="w-8 h-8 stroke-[3]" />
               </div>
               <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111827] tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                   You have been logged out!
                 </h1>
                 <p className="text-sm text-slate-500 mt-2">
@@ -1814,7 +1803,7 @@ export function App() {
               <div className="pt-3">
                 <button
                   onClick={() => setActiveTab('home')}
-                  className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm shadow-md shadow-[#4338CA]/25 transition-all flex items-center justify-center gap-2"
+                  className="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2"
                 >
                   <span>Back to Home</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1825,24 +1814,22 @@ export function App() {
         )}
       </main>
 
-      {/* Clean Enterprise Footer */}
-      <footer className="mt-auto border-t border-purple-100 bg-white py-5 text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="font-extrabold text-[#111827]">HireSmart <span className="text-[#EC4899]">AI</span></span>
-            <span>•</span>
-            <span className="text-slate-600 font-medium">Enterprise AI Talent Management Platform</span>
+      {/* Clean Modern Footer */}
+      <footer className="mt-auto border-t border-slate-200 bg-white py-4 text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <div className="font-bold text-slate-700">
+            HireSmart <span className="text-blue-600">AI</span>
           </div>
-          <div className="text-slate-400 font-medium text-[11px]">
-            © 2026 HireSmart AI Inc. All rights reserved.
+          <div className="text-slate-400 text-[11px]">
+            © {new Date().getFullYear()} HireSmart AI. All rights reserved.
           </div>
         </div>
       </footer>
 
       {/* Floating Toast Notification */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#4338CA] text-white font-bold text-xs shadow-xl animate-slide-up border border-purple-400">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-[#EC4899]" />
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white font-semibold text-xs shadow-xl animate-slide-up border border-slate-700">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-400" />
           <span>{toast.message}</span>
         </div>
       )}

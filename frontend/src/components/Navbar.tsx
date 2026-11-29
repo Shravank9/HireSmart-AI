@@ -26,13 +26,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   setActiveTab
 }) => {
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-purple-100 shadow-sm">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-4">
           
           {/* Brand Logo */}
           <div 
-            className="flex items-center gap-3 cursor-pointer select-none" 
+            className="flex items-center gap-2.5 cursor-pointer select-none" 
             onClick={() => {
               if (user) {
                 if (user.role === 'CANDIDATE') setActiveTab('candidate-dashboard');
@@ -43,15 +43,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               }
             }}
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#4338CA] to-[#7C3AED] flex items-center justify-center shadow-md shadow-[#4338CA]/20 text-white font-black text-xl">
-              <Sparkles className="w-5 h-5 fill-current text-[#EC4899]" />
+            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm font-bold">
+              <Briefcase className="w-4 h-4 text-white" />
             </div>
             <div>
-              <span className="text-xl font-black tracking-tight text-[#111827] flex items-center gap-1">
-                HireSmart<span className="text-[#EC4899]">AI</span>
-              </span>
-              <span className="block text-[10px] uppercase tracking-wider text-[#7C3AED] font-bold">
-                Smart Talent Management
+              <span className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-1">
+                HireSmart <span className="text-blue-600">AI</span>
               </span>
             </div>
           </div>
@@ -180,7 +177,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setActiveTab('auth')}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md shadow-[#4338CA]/25 bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white flex items-center gap-1.5"
+                className="px-4 py-2 rounded-lg text-xs font-semibold transition-all shadow-sm bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5"
               >
                 <span>Sign In / Register</span>
               </button>
