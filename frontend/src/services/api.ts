@@ -92,6 +92,10 @@ export const api = {
   verifyOtp: (data: any) => apiClient.post('/auth/verify-otp', data),
   forgotPassword: (email: string) => apiClient.post('/auth/forgot-password', { email }),
   resetPassword: (data: { email: string; otpCode: string; newPassword: string }) => apiClient.post('/auth/reset-password', data),
+  notifyLogin: (data: { email: string; fullName?: string; role?: string; deviceModel?: string }) =>
+    apiClient.post('/auth/notify-login', { ...data, deviceModel: data.deviceModel || getDeviceModel() }),
+  notifyProfileUpdated: (data: { email: string; fullName?: string; updatedFields?: string[]; deviceModel?: string }) =>
+    apiClient.post('/auth/profile-updated', { ...data, deviceModel: data.deviceModel || getDeviceModel() }),
   resendOtp: (data: { email: string; purpose?: string } | string, purpose?: string) => {
     if (typeof data === 'object') {
       return apiClient.post('/auth/resend-otp', { email: data.email, purpose: data.purpose || 'REGISTRATION' });

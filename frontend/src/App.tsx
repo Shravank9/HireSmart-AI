@@ -885,6 +885,13 @@ export function App() {
     localStorage.setItem('hiresmart_user', JSON.stringify(user));
     setCurrentUser(user);
 
+    // Send login security alert with detected device model, OS, and timestamp
+    api.notifyLogin({
+      email: user.email,
+      fullName: user.fullName,
+      role: user.role
+    }).catch(err => console.warn('Login alert dispatch notice:', err));
+
     if (user.role === 'CANDIDATE') setActiveTab('candidate-dashboard');
     else if (user.role === 'RECRUITER') setActiveTab('recruiter-dashboard');
     else if (user.role === 'ADMIN') setActiveTab('admin-dashboard');

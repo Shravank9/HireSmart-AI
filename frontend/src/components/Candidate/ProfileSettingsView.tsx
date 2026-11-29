@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { User } from '../../types';
 import { validatePhoneNumber, validatePersonName } from '../../utils/validators';
+import { api } from '../../services/api';
 
 interface ProjectItem {
   id: string;
@@ -148,6 +149,25 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3000);
+
+      // Trigger Profile Updated Security Alert email
+      if (currentUser?.email) {
+        const updatedSections: string[] = [];
+        if (dataOverrides?.skills) updatedSections.push('Technical Skills');
+        if (dataOverrides?.projects) updatedSections.push('Key Projects');
+        if (dataOverrides?.experiences) updatedSections.push('Work & Internship Experience');
+        if (dataOverrides?.certificates) updatedSections.push('Professional Certifications');
+        if (dataOverrides?.achievements) updatedSections.push('Honors & Achievements');
+        if (!dataOverrides || Object.keys(dataOverrides).length === 0 || dataOverrides.fullName || dataOverrides.phone || dataOverrides.college) {
+          updatedSections.push('Personal Details & Academic Credentials');
+        }
+
+        api.notifyProfileUpdated({
+          email: currentUser.email,
+          fullName: payload.fullName || currentUser.fullName,
+          updatedFields: updatedSections
+        }).catch(err => console.warn('Profile update alert dispatch notice:', err));
+      }
     } catch (e) {
       console.error('Failed to persist profile', e);
     }
