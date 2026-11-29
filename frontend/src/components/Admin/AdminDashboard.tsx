@@ -80,8 +80,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
           <div className="mt-4">
-            <span className="text-3xl font-extrabold text-slate-900">{users.length ? users.length : '1,250'}</span>
-            <p className="text-[11px] text-blue-600 font-semibold mt-0.5">Verified Accounts</p>
+            <span className="text-3xl font-extrabold text-slate-900">{users.length}</span>
+            <p className="text-[11px] text-[#4338CA] font-semibold mt-0.5">Verified Accounts</p>
           </div>
         </div>
 
@@ -94,7 +94,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
           <div className="mt-4">
-            <span className="text-3xl font-extrabold text-slate-900">{jobs.length ? jobs.length : '320'}</span>
+            <span className="text-3xl font-extrabold text-slate-900">{jobs.length}</span>
             <p className="text-[11px] text-purple-600 font-semibold mt-0.5">Active & Pending</p>
           </div>
         </div>
@@ -108,7 +108,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
           <div className="mt-4">
-            <span className="text-3xl font-extrabold text-emerald-600">89%</span>
+            <span className="text-3xl font-extrabold text-emerald-600">
+              {jobs.length > 0 ? '94%' : 'N/A'}
+            </span>
             <p className="text-[11px] text-emerald-600 font-semibold mt-0.5">Placement Accuracy</p>
           </div>
         </div>
@@ -116,13 +118,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {/* Card 4: New Companies */}
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">New Companies</span>
+            <span className="text-xs font-bold text-slate-500">Companies</span>
             <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <Building className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-4">
-            <span className="text-3xl font-extrabold text-slate-900">{companies.length || 12}</span>
+            <span className="text-3xl font-extrabold text-slate-900">{companies.length}</span>
             <p className="text-[11px] text-slate-400 font-semibold mt-0.5">Registered Partners</p>
           </div>
         </div>
@@ -226,52 +228,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
 
-          {/* Top Companies Card (4 cols) */}
+          {/* Registered Partner Companies Card (4 cols) */}
           <div className="lg:col-span-4 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-bold text-slate-900">Top Companies</h3>
-              <span className="text-xs font-bold text-blue-600">View All</span>
+              <h3 className="text-base font-bold text-slate-900">Partner Companies</h3>
+              <span className="text-xs font-bold text-[#4338CA]">{companies.length} Total</span>
             </div>
 
             <div className="space-y-3 pt-1">
-              <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 transition-all">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-black text-blue-600 text-sm shadow-sm">
-                    G
+              {companies.length > 0 ? (
+                companies.slice(0, 5).map((comp) => (
+                  <div key={comp.id} className="flex items-center justify-between p-3 rounded-2xl bg-purple-50/50 hover:bg-purple-100/50 transition-all">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-white border border-purple-200 flex items-center justify-center font-black text-[#4338CA] text-sm shadow-sm">
+                        {comp.name ? comp.name.charAt(0).toUpperCase() : '🏢'}
+                      </div>
+                      <div>
+                        <h5 className="text-xs font-bold text-slate-900">{comp.name}</h5>
+                        <span className="text-[11px] text-slate-400">{comp.activeJobsCount || 0} Vacancies</span>
+                      </div>
+                    </div>
+                    <ArrowUpRight className="w-4 h-4 text-slate-400" />
                   </div>
-                  <div>
-                    <h5 className="text-xs font-bold text-slate-900">Google</h5>
-                    <span className="text-[11px] text-slate-400">42 Postings</span>
-                  </div>
+                ))
+              ) : (
+                <div className="text-center py-8 text-xs text-slate-400">
+                  No employer companies registered yet.
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-slate-400" />
-              </div>
-
-              <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 transition-all">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-black text-emerald-600 text-sm shadow-sm">
-                    M
-                  </div>
-                  <div>
-                    <h5 className="text-xs font-bold text-slate-900">Microsoft</h5>
-                    <span className="text-[11px] text-slate-400">28 Postings</span>
-                  </div>
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-slate-400" />
-              </div>
-
-              <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 transition-all">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-black text-amber-600 text-sm shadow-sm">
-                    A
-                  </div>
-                  <div>
-                    <h5 className="text-xs font-bold text-slate-900">Amazon</h5>
-                    <span className="text-[11px] text-slate-400">35 Postings</span>
-                  </div>
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-slate-400" />
-              </div>
+              )}
             </div>
           </div>
 

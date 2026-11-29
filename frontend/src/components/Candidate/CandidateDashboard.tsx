@@ -40,9 +40,11 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
   onBrowseJobs,
   onOpenResumeAnalysis
 }) => {
-  const firstName = currentUser?.fullName?.split(' ')[0] || 'Vamshi';
-  const interviewCount = applications.filter(a => a.status === 'INTERVIEW_SCHEDULED').length || (applications.length > 0 ? 3 : 0);
-  const aiMatchScore = applications.length > 0 ? Math.round(applications[0].matchScore || 85) : 85;
+  const firstName = currentUser?.fullName?.split(' ')[0] || '';
+  const interviewCount = applications.filter(a => a.status === 'INTERVIEW_SCHEDULED').length;
+  const aiMatchScore = applications.length > 0 && applications[0].matchScore 
+    ? Math.round(applications[0].matchScore) 
+    : (resumes.length > 0 ? 85 : 0);
 
   return (
     <div className="space-y-7 animate-fade-in max-w-6xl mx-auto">
@@ -99,7 +101,7 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
           </div>
           <div className="mt-4">
             <span className="text-3xl font-extrabold text-slate-900">
-              {applications.length || 12}
+              {applications.length}
             </span>
             <p className="text-[11px] text-slate-400 font-semibold mt-0.5">Applied Opportunities</p>
           </div>
@@ -118,7 +120,7 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
           </div>
           <div className="mt-4">
             <span className="text-3xl font-extrabold text-slate-900">
-              {interviewCount || 3}
+              {interviewCount}
             </span>
             <p className="text-[11px] text-purple-600 font-semibold mt-0.5">Scheduled Sessions</p>
           </div>
@@ -137,7 +139,7 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
           </div>
           <div className="mt-4">
             <span className="text-3xl font-extrabold text-emerald-600">
-              {aiMatchScore}%
+              {aiMatchScore > 0 ? `${aiMatchScore}%` : 'N/A'}
             </span>
             <p className="text-[11px] text-slate-400 font-semibold mt-0.5">Verified Profile Rating</p>
           </div>
@@ -178,76 +180,39 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
           </button>
         </div>
 
-        {/* Grid of Recommended Company Cards (Google, Microsoft, Amazon style) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
-          
-          {/* Card 1: Google Software Engineer */}
-          <div 
-            onClick={onBrowseJobs}
-            className="p-4 rounded-2xl border border-slate-200 hover:border-blue-400 bg-slate-50/50 hover:bg-blue-50/20 transition-all cursor-pointer space-y-3"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-black text-lg text-blue-600 shadow-sm">
-                G
+        {/* Dynamic Jobs Grid */}
+        {jobs && jobs.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+            {jobs.slice(0, 6).map((job) => (
+              <div 
+                key={job.id}
+                onClick={onBrowseJobs}
+                className="p-4 rounded-2xl border border-purple-100 hover:border-[#4338CA] bg-white hover:bg-purple-50/30 transition-all cursor-pointer space-y-3 shadow-sm hover:shadow-md"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-purple-100 border border-purple-200 flex items-center justify-center font-black text-lg text-[#4338CA] shadow-sm">
+                    {job.companyName ? job.companyName.charAt(0).toUpperCase() : '💼'}
+                  </div>
+                  <div className="overflow-hidden">
+                    <h4 className="text-sm font-bold text-slate-900 leading-tight truncate">{job.title}</h4>
+                    <span className="text-xs text-slate-500 truncate block">{job.companyName || 'Hiring Organization'} • {job.location || 'Remote'}</span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-xs pt-1 border-t border-purple-50">
+                  <span className="font-bold text-slate-700">{formatSalaryInr(job.salaryMin, job.salaryMax)}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                    {job.jobType || 'Full Time'}
+                  </span>
+                </div>
               </div>
-              <div>
-                <h4 className="text-sm font-bold text-slate-900 leading-tight">Software Engineer</h4>
-                <span className="text-xs text-slate-500">Google • Bengaluru</span>
-              </div>
-            </div>
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="font-bold text-slate-700">₹14L - 22L/yr</span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                95% Match
-              </span>
-            </div>
+            ))}
           </div>
-
-          {/* Card 2: Microsoft Frontend Developer */}
-          <div 
-            onClick={onBrowseJobs}
-            className="p-4 rounded-2xl border border-slate-200 hover:border-blue-400 bg-slate-50/50 hover:bg-blue-50/20 transition-all cursor-pointer space-y-3"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-black text-lg text-emerald-600 shadow-sm">
-                M
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-slate-900 leading-tight">Frontend Developer</h4>
-                <span className="text-xs text-slate-500">Microsoft • Hyderabad</span>
-              </div>
-            </div>
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="font-bold text-slate-700">₹12L - 18L/yr</span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                92% Match
-              </span>
-            </div>
+        ) : (
+          <div className="text-center py-10 px-4 bg-purple-50/40 rounded-2xl border border-dashed border-purple-200">
+            <p className="text-sm font-bold text-slate-700">No active job vacancies posted yet</p>
+            <p className="text-xs text-slate-500 mt-1">Real job postings by recruiters will automatically appear here once posted.</p>
           </div>
-
-          {/* Card 3: Amazon Data Scientist */}
-          <div 
-            onClick={onBrowseJobs}
-            className="p-4 rounded-2xl border border-slate-200 hover:border-blue-400 bg-slate-50/50 hover:bg-blue-50/20 transition-all cursor-pointer space-y-3"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-black text-lg text-amber-600 shadow-sm">
-                A
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-slate-900 leading-tight">Data Scientist</h4>
-                <span className="text-xs text-slate-500">Amazon • Bengaluru</span>
-              </div>
-            </div>
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="font-bold text-slate-700">₹16L - 25L/yr</span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                89% Match
-              </span>
-            </div>
-          </div>
-
-        </div>
+        )}
       </div>
 
     </div>

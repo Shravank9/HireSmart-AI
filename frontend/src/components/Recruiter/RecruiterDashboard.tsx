@@ -39,10 +39,10 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
     ? applications 
     : applications.filter(a => a.status === selectedStage);
 
-  const activeJobsCount = jobs.filter(j => j.status === 'ACTIVE' || j.approvalStatus === 'APPROVED' || !j.approvalStatus).length || 8;
-  const applicationsCount = applications.length || 142;
-  const shortlistedCount = applications.filter(a => a.status === 'SHORTLISTED').length || 28;
-  const hiredCount = applications.filter(a => a.status === 'SELECTED').length || 12;
+  const activeJobsCount = jobs.filter(j => j.status === 'ACTIVE' || j.approvalStatus === 'APPROVED' || !j.approvalStatus).length;
+  const applicationsCount = applications.length;
+  const shortlistedCount = applications.filter(a => a.status === 'SHORTLISTED').length;
+  const hiredCount = applications.filter(a => a.status === 'SELECTED').length;
 
   return (
     <div className="space-y-7 animate-fade-in max-w-6xl mx-auto">
@@ -181,20 +181,26 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
                 className="py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/50 px-2 rounded-xl transition-all"
               >
                 <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-black text-sm flex items-center justify-center">
-                    {app.candidateName?.[0] || 'R'}
+                  <div className="w-10 h-10 rounded-full bg-purple-100 text-[#4338CA] font-black text-sm flex items-center justify-center">
+                    {app.candidateName?.[0] || 'C'}
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-slate-900">{app.candidateName || 'Rahul Sharma'}</h4>
-                    <span className="text-xs text-slate-500">{app.jobTitle || 'Software Engineer'}</span>
+                    <h4 className="text-sm font-bold text-slate-900">{app.candidateName || 'Candidate'}</h4>
+                    <span className="text-xs text-slate-500">{app.jobTitle || 'Applied Role'}</span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-4">
-                  <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold flex items-center gap-1">
-                    <Sparkles className="w-3 h-3" />
-                    {Math.round(app.matchScore || 95)}% Match
-                  </span>
+                  {app.matchScore ? (
+                    <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold flex items-center gap-1">
+                      <Sparkles className="w-3 h-3" />
+                      {Math.round(app.matchScore)}% Match
+                    </span>
+                  ) : (
+                    <span className="px-3 py-1 rounded-full bg-slate-50 text-slate-600 border border-slate-200 text-xs font-medium">
+                      Under Review
+                    </span>
+                  )}
                   <span className="text-xs text-slate-400 font-medium">Applied 2h ago</span>
                   
                   {/* Action Buttons */}
