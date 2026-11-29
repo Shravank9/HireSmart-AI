@@ -14,7 +14,7 @@ import {
   Filter
 } from 'lucide-react';
 import { Application, Job } from '../../types';
-import { openResumeFile } from '../../utils/resumeHelper';
+import { ResumeViewerModal } from './ResumeViewerModal';
 
 interface RecruiterDashboardProps {
   jobs: Job[];
@@ -32,6 +32,7 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
   onOpenCreateJobModal
 }) => {
   const [selectedStage, setSelectedStage] = useState('ALL');
+  const [viewingResumeApp, setViewingResumeApp] = useState<Application | null>(null);
 
   const STAGES = ['ALL', 'APPLIED', 'UNDER_REVIEW', 'SHORTLISTED', 'INTERVIEW_SCHEDULED', 'SELECTED', 'REJECTED'];
 
@@ -205,15 +206,14 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
                   
                   {/* Action Buttons */}
                   <div className="flex items-center gap-2">
-                    {app.resumeStorageUrl && (
-                      <button
-                        onClick={() => openResumeFile(app.resumeStorageUrl)}
-                        className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1"
-                      >
-                        <Eye className="w-3 h-3" />
-                        <span>Resume</span>
-                      </button>
-                    )}
+                    <button
+                      onClick={() => setViewingResumeApp(app)}
+                      className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-xs font-bold flex items-center gap-1 transition-colors"
+                      title="View Candidate Resume in App"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-blue-600" />
+                      <span>Resume</span>
+                    </button>
                     <button
                       onClick={() => onOpenScheduleModal(app)}
                       className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-1"
@@ -228,6 +228,14 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
           </div>
         )}
       </div>
+
+      {/* In-App Candidate Profile & Resume Viewer Modal */}
+      <ResumeViewerModal
+        isOpen={!!viewingResumeApp}
+        onClose={() => setViewingResumeApp(null)}
+        application={viewingResumeApp}
+        onScheduleInterview={onOpenScheduleModal}
+      />
 
     </div>
   );

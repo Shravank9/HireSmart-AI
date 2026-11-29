@@ -14,6 +14,7 @@ import {
   Volume2
 } from 'lucide-react';
 import { InterviewQuestion, InterviewEvaluation } from '../../types';
+import { api } from '../../services/api';
 
 export const AiMockInterview: React.FC = () => {
   const [hasConsent, setHasConsent] = useState(false);
@@ -179,7 +180,23 @@ export const AiMockInterview: React.FC = () => {
 
   const handleCompleteInterview = async (allAnswers: string[]) => {
     setIsEvaluating(true);
-    await new Promise(r => setTimeout(r, 1500));
+
+    try {
+      const transcript = allAnswers
+        .map((ans, idx) => `Question ${idx + 1}: ${SAMPLE_QUESTIONS[idx]?.question || ''}\nAnswer: ${ans || 'No response recorded'}`)
+        .join('\n\n');
+      
+      const realEvaluation = await api.evaluateInterview(transcript);
+      if (realEvaluation && (realEvaluation.overallScore !== undefined || realEvaluation.technicalScore !== undefined)) {
+        setEvaluationReport(realEvaluation);
+        setIsEvaluating(false);
+        return;
+      }
+    } catch (err) {
+      console.warn("Backend Gemini evaluation notice (fallback activated):", err);
+    }
+
+    await new Promise(r => setTimeout(r, 1200));
 
     const totalWords = allAnswers.join(' ').split(/\s+/).filter(Boolean).length;
     const hasDetailedAnswers = totalWords > 20;
