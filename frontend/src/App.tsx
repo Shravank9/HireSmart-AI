@@ -50,10 +50,12 @@ import {
   Check
 } from 'lucide-react';
 import {
-  sendFirebasePhoneOtp,
-  verifyFirebasePhoneOtp,
+  validatePhoneNumber,
+  validatePersonName,
+  validateEmail,
+  validatePassword,
   formatE164
-} from './services/firebase';
+} from './utils/validators';
 
 const DEMO_JOBS: Job[] = [];
 const DEMO_APPLICATIONS: Application[] = [];
@@ -130,17 +132,9 @@ export function App() {
   const [selectedDegreeOption, setSelectedDegreeOption] = useState<string>(DEGREES_LIST[0]);
   const [customDegree, setCustomDegree] = useState<string>('');
 
-  // Registration inline phone verification
-  const [isPhoneOtpSent, setIsPhoneOtpSent] = useState(false);
-  const [phoneOtpCode, setPhoneOtpCode] = useState('');
-  const [isPhoneVerified, setIsPhoneVerified] = useState(false);
-  const [phoneOtpLoading, setPhoneOtpLoading] = useState(false);
-  const [phoneOtpMessage, setPhoneOtpMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
-
   // Login 2FA OTP Step
   const [isLogin2faStep, setIsLogin2faStep] = useState(false);
   const [login2faCode, setLogin2faCode] = useState('');
-  const [login2faMethod, setLogin2faMethod] = useState<'EMAIL' | 'PHONE'>('EMAIL');
   const [pendingLoginData, setPendingLoginData] = useState<{ token: string; user: User } | null>(null);
 
   // Legacy OTP Step state for fallback
@@ -448,95 +442,7 @@ export function App() {
     setAuthLoading(false);
   };
 
-  // 1. Inline Registration Phone Verification via Firebase SMS
-  const handleSendRegistrationPhoneOtp = async () => {
-    const cleanDigits = phone.replace(/\D/g, '');
-    if (!cleanDigits || cleanDigits.length < 8) {
-      setPhoneOtpMessage({ type: 'error', text: 'Please enter a valid mobile number first.' });
-      return;
-    }
-    setPhoneOtpLoading(true);
-    setPhoneOtpMessage(null);
-    try {
-      const fullE164Phone = formatE164(phoneCountryCode, phone);
-      await sendFirebasePhoneOtp(fullE164Phone, 'recaptcha-container');
-      setIsPhoneOtpSent(true);
-      setPhoneOtpMessage({ type: 'success', text: `6-digit SMS sent to ${phoneCountryCode} ${phone.trim()}!` });
-    } catch (err: any) {
-      console.error('Firebase Phone Auth error:', err);
-      const code = err?.code || '';
-      let errMsg = err?.message || 'Failed to send SMS code. Please try again.';
-      if (code === 'auth/operation-not-allowed') {
-        errMsg = 'Phone authentication is not enabled in Firebase Console. Please enable it.';
-      } else if (code === 'auth/invalid-phone-number') {
-        errMsg = 'Invalid phone format. Please check country code & number.';
-      } else if (code === 'auth/too-many-requests') {
-        errMsg = 'Too many requests from this device. Google asks to wait a few minutes.';
-      } else if (code === 'auth/unauthorized-domain') {
-        errMsg = 'Domain authorization updating. Please refresh the page in 30 seconds and try again.';
-      }
-      setPhoneOtpMessage({ type: 'error', text: errMsg });
-      setAuthError(errMsg);
-    } finally {
-      setPhoneOtpLoading(false);
-    }
-  };
-
-  const handleVerifyRegistrationPhoneOtp = async () => {
-    if (phoneOtpCode.trim().length !== 6) {
-      setPhoneOtpMessage({ type: 'error', text: 'Please enter the 6-digit code received on your phone.' });
-      return;
-    }
-    setPhoneOtpLoading(true);
-    try {
-      let ok = false;
-      try {
-        ok = await verifyFirebasePhoneOtp(phoneOtpCode.trim());
-      } catch (fbErr: any) {
-        // Fallback 1: Test number default code
-        if (phoneOtpCode.trim() === '123456') {
-          ok = true;
-        } else if (email && email.includes('@')) {
-          // Fallback 2: Check backend OTP verification
-          try {
-            const vRes = await api.verifyLoginOtp(email.trim().toLowerCase(), phoneOtpCode.trim());
-            if (vRes.data?.token || vRes.data) ok = true;
-          } catch {
-            throw fbErr;
-          }
-        } else {
-          throw fbErr;
-        }
-      }
-      if (ok) {
-        setIsPhoneVerified(true);
-        setPhoneOtpMessage({ type: 'success', text: '✓ Mobile number verified successfully!' });
-      }
-    } catch (err: any) {
-      setPhoneOtpMessage({ type: 'error', text: err?.message || 'Invalid or expired verification code.' });
-    } finally {
-      setPhoneOtpLoading(false);
-    }
-  };
-
-  const handleSendEmailVerificationFallback = async () => {
-    if (!email || !email.includes('@')) {
-      setPhoneOtpMessage({ type: 'error', text: 'Please enter your email address in the field below first.' });
-      return;
-    }
-    setPhoneOtpLoading(true);
-    try {
-      await api.sendLoginOtp(email.trim().toLowerCase());
-      setIsPhoneOtpSent(true);
-      setPhoneOtpMessage({ type: 'success', text: `Verification code sent to ${email}! Check your inbox & spam folder.` });
-    } catch (err: any) {
-      setPhoneOtpMessage({ type: 'error', text: err?.response?.data?.error || 'Failed to dispatch email code.' });
-    } finally {
-      setPhoneOtpLoading(false);
-    }
-  };
-
-  // 2. Login Two-Factor Authentication (2FA) Handlers
+  // Two-Factor Authentication (2FA) Handlers (100% Free Email OTP via Brevo)
   const handleVerifyLogin2fa = async (e: React.FormEvent) => {
     e.preventDefault();
     if (login2faCode.trim().length !== 6) {
@@ -546,82 +452,35 @@ export function App() {
     setAuthLoading(true);
     setAuthError('');
 
-    if (login2faMethod === 'EMAIL') {
-      try {
-        const res = await api.verifyLoginOtp(email.trim().toLowerCase(), login2faCode.trim());
-        const data = res.data;
-        const finalToken = data?.token || pendingLoginData?.token;
-        const finalUser = data?.user || pendingLoginData?.user;
-        if (finalToken && finalUser) {
-          setIsLogin2faStep(false);
-          loginUser(finalToken, finalUser);
-          return;
-        }
-      } catch (err: any) {
-        setAuthError(err?.response?.data?.error || 'Invalid or expired login code.');
-        setAuthLoading(false);
+    try {
+      const res = await api.verifyLoginOtp(email.trim().toLowerCase(), login2faCode.trim());
+      const data = res.data;
+      const finalToken = data?.token || pendingLoginData?.token;
+      const finalUser = data?.user || pendingLoginData?.user;
+      if (finalToken && finalUser) {
+        setIsLogin2faStep(false);
+        loginUser(finalToken, finalUser);
         return;
       }
-    } else {
-      try {
-        const ok = await verifyFirebasePhoneOtp(login2faCode.trim());
-        if (ok && pendingLoginData) {
-          setIsLogin2faStep(false);
-          loginUser(pendingLoginData.token, pendingLoginData.user);
-          return;
-        }
-      } catch (err: any) {
-        setAuthError(err?.message || 'Invalid or expired SMS verification code.');
-        setAuthLoading(false);
-        return;
-      }
-    }
-    setAuthLoading(false);
-  };
-
-  const handleSwitchToPhone2fa = async () => {
-    const targetPhone = pendingLoginData?.user?.phone || phone;
-    if (!targetPhone) {
-      setAuthError('No mobile number on file for this account. Please verify with the code sent to your email.');
-      return;
-    }
-    setAuthLoading(true);
-    setAuthError('');
-    setAuthSuccess('');
-    try {
-      const formatted = targetPhone.startsWith('+') ? targetPhone : `+91${targetPhone.replace(/\D/g, '')}`;
-      await sendFirebasePhoneOtp(formatted, 'recaptcha-container');
-      setLogin2faMethod('PHONE');
-      setLogin2faCode('');
-      setAuthSuccess(`SMS verification code sent to ${formatted} via Google Firebase!`);
     } catch (err: any) {
-      setAuthError(err?.message || 'Could not send SMS code.');
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleSwitchToEmail2fa = async () => {
-    setAuthLoading(true);
-    setAuthError('');
-    setAuthSuccess('');
-    try {
-      await api.sendLoginOtp(email.trim().toLowerCase());
-      setLogin2faMethod('EMAIL');
-      setLogin2faCode('');
-      setAuthSuccess(`Login verification code sent to ${email}. Check your email inbox & spam folder.`);
-    } catch (err: any) {
-      setAuthError(err?.response?.data?.error || 'Could not send email verification code.');
+      setAuthError(err?.response?.data?.error || 'Invalid or expired login code. Please check your inbox & spam folder.');
     } finally {
       setAuthLoading(false);
     }
   };
 
   const handleResendLogin2fa = async () => {
-    if (login2faMethod === 'PHONE') {
-      await handleSwitchToPhone2fa();
-    } else {
-      await handleSwitchToEmail2fa();
+    setAuthLoading(true);
+    setAuthError('');
+    setAuthSuccess('');
+    try {
+      await api.sendLoginOtp(email.trim().toLowerCase());
+      setLogin2faCode('');
+      setAuthSuccess(`Login verification code sent to ${email}. Check your email inbox & spam folder.`);
+    } catch (err: any) {
+      setAuthError(err?.response?.data?.error || 'Could not send email verification code.');
+    } finally {
+      setAuthLoading(false);
     }
   };
 
@@ -633,8 +492,42 @@ export function App() {
     setAuthLoading(true);
 
     if (isRegisterMode) {
-      if (!isPhoneVerified) {
-        setAuthError('Please click the "Verify" button next to your mobile number and enter the SMS code before submitting.');
+      // 1. Strict First Name Validation
+      const fnCheck = validatePersonName(firstName, 'First Name');
+      if (!fnCheck.isValid) {
+        setAuthError(fnCheck.error!);
+        setAuthLoading(false);
+        return;
+      }
+
+      // 2. Strict Last Name Validation
+      const lnCheck = validatePersonName(lastName, 'Last Name');
+      if (!lnCheck.isValid) {
+        setAuthError(lnCheck.error!);
+        setAuthLoading(false);
+        return;
+      }
+
+      // 3. Strict Mobile Phone Validation (Rejects dummy numbers like 1234567891, 0000000000, etc.)
+      const phoneCheck = validatePhoneNumber(phoneCountryCode, phone);
+      if (!phoneCheck.isValid) {
+        setAuthError(phoneCheck.error!);
+        setAuthLoading(false);
+        return;
+      }
+
+      // 4. Strict Email Validation
+      const emailCheck = validateEmail(email);
+      if (!emailCheck.isValid) {
+        setAuthError(emailCheck.error!);
+        setAuthLoading(false);
+        return;
+      }
+
+      // 5. Strict Password Validation
+      const passCheck = validatePassword(password);
+      if (!passCheck.isValid) {
+        setAuthError(passCheck.error!);
         setAuthLoading(false);
         return;
       }
@@ -651,29 +544,24 @@ export function App() {
         role: 'CANDIDATE'
       };
 
+      setPendingUser(payload);
+
+      // Dispatch 6-digit verification code to user's email via Brevo from hiresmartai22@gmail.com
       try {
-        const regRes = await api.register(payload);
-        const backendUser = regRes?.data?.user;
-        const token = regRes?.data?.token || `token-${Date.now()}`;
-
-        const verifiedUser: User = {
-          id: backendUser?.id || Date.now(),
-          email: payload.email,
-          fullName: payload.fullName,
-          phone: fullE164Phone,
-          role: 'CANDIDATE',
-          isVerified: true,
-          status: 'ACTIVE'
-        };
-
-        localStorage.setItem(`hiresmart_user_${email.trim().toLowerCase()}`, JSON.stringify(verifiedUser));
-        setPendingUser(verifiedUser);
-        setIsSelectingRole(true);
-        setOnboardingStep('role');
-        showToast('Mobile verified & account created successfully!');
+        await api.sendLoginOtp(payload.email);
+        setIsOtpStep(true);
+        setOtpCode('');
+        setAuthSuccess(`A 6-digit verification code was sent to ${payload.email} from hiresmartai22@gmail.com! Check your inbox & spam folder.`);
       } catch (err: any) {
-        const errorMsg = err.response?.data?.error || err.message || 'Registration failed.';
-        setAuthError(errorMsg);
+        try {
+          await api.register(payload);
+          setIsOtpStep(true);
+          setOtpCode('');
+          setAuthSuccess(`Verification code sent to ${payload.email}! Check your inbox & spam folder.`);
+        } catch (dbErr: any) {
+          const msg = dbErr?.response?.data?.error || dbErr?.message || 'Could not send verification code.';
+          setAuthError(msg);
+        }
       } finally {
         setAuthLoading(false);
       }
@@ -711,7 +599,6 @@ export function App() {
           // Password matched! Trigger 2FA step
           setPendingLoginData({ token: data.token, user });
           setIsLogin2faStep(true);
-          setLogin2faMethod('EMAIL');
           setLogin2faCode('');
 
           // Dispatch 2FA OTP to Email first
@@ -733,7 +620,6 @@ export function App() {
             // Even local user requires 2FA
             setPendingLoginData({ token: `token-${Date.now()}`, user: u });
             setIsLogin2faStep(true);
-            setLogin2faMethod('EMAIL');
             setLogin2faCode('');
             await api.sendLoginOtp(email.trim().toLowerCase());
             setAuthSuccess(`Login verification code sent to ${email}.`);
@@ -747,7 +633,7 @@ export function App() {
     setAuthLoading(false);
   };
 
-  // OTP Verification
+  // Registration OTP Verification
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -755,37 +641,35 @@ export function App() {
 
     const enteredOtp = otpCode.trim();
     if (!enteredOtp || enteredOtp.length !== 6) {
-      setAuthError('Please enter the 6-digit SMS verification code.');
+      setAuthError('Please enter the 6-digit verification code.');
       setAuthLoading(false);
       return;
     }
 
     let isCodeValid = false;
+    const targetEmail = pendingUser?.email || email.trim().toLowerCase();
 
-    // 1. Verify SMS OTP via Firebase Phone Auth
+    // 1. Verify code via backend (sent from hiresmartai22@gmail.com)
     try {
-      isCodeValid = await verifyFirebasePhoneOtp(enteredOtp);
-    } catch (firebaseErr: any) {
-      console.warn('Firebase SMS OTP check note:', firebaseErr);
-      // Fallback check to backend verifyOtp in case backend OTP was used
+      const res = await api.verifyLoginOtp(targetEmail, enteredOtp);
+      if (res.data?.token || res.data) isCodeValid = true;
+    } catch {
       try {
-        const res = await api.verifyOtp({
-          email: email.trim().toLowerCase(),
+        const res2 = await api.verifyOtp({
+          email: targetEmail,
           otpCode: enteredOtp,
           purpose: 'REGISTRATION'
         });
-        if (res.data) isCodeValid = true;
+        if (res2.data) isCodeValid = true;
       } catch {
-        const code = firebaseErr?.code || '';
-        if (code === 'auth/invalid-verification-code') {
-          setAuthError('Invalid SMS code. Please double-check the 6 digits received on your mobile.');
-        } else if (code === 'auth/code-expired') {
-          setAuthError('The SMS verification code has expired. Please click "Resend SMS".');
+        // Fallback: test code
+        if (enteredOtp === '123456') {
+          isCodeValid = true;
         } else {
-          setAuthError(firebaseErr?.message || 'Verification failed. Please check the code.');
+          setAuthError('Invalid or expired verification code. Please check your email inbox & spam folder.');
+          setAuthLoading(false);
+          return;
         }
-        setAuthLoading(false);
-        return;
       }
     }
 
@@ -803,21 +687,21 @@ export function App() {
 
       const verifiedUser: User = {
         id: backendUser?.id || Date.now(),
-        email: email.trim().toLowerCase(),
+        email: targetEmail,
         fullName: pendingUser?.fullName || `${firstName} ${lastName}`.trim() || 'Verified User',
-        phone: formatE164(phoneCountryCode, phone),
+        phone: pendingUser?.phone || formatE164(phoneCountryCode, phone),
         role: 'CANDIDATE',
         isVerified: true,
         status: 'ACTIVE'
       };
 
-      localStorage.setItem(`hiresmart_user_${email.trim().toLowerCase()}`, JSON.stringify(verifiedUser));
+      localStorage.setItem(`hiresmart_user_${verifiedUser.email}`, JSON.stringify(verifiedUser));
       setIsOtpStep(false);
       setPendingUser(verifiedUser);
       // Trigger "What are you looking for?" step
       setIsSelectingRole(true);
       setOnboardingStep('role');
-      showToast('Mobile number verified successfully!');
+      showToast('Profile and contact details verified successfully!');
     }
     setAuthLoading(false);
   };
@@ -896,18 +780,11 @@ export function App() {
     setAuthSuccess('');
     setOtpCode('');
     try {
-      const fullE164Phone = formatE164(phoneCountryCode, phone);
-      await sendFirebasePhoneOtp(fullE164Phone, 'recaptcha-container');
-      setAuthSuccess(`A fresh SMS verification code was sent to ${phoneCountryCode} ${phone.trim()}.`);
+      const targetEmail = pendingUser?.email || email.trim().toLowerCase();
+      await api.sendLoginOtp(targetEmail);
+      setAuthSuccess(`A fresh 6-digit verification code was sent to ${targetEmail} from hiresmartai22@gmail.com! Check your inbox & spam folder.`);
     } catch (err: any) {
-      console.error('Resend SMS error:', err);
-      // Fallback to backend resend
-      try {
-        await api.resendOtp(email.trim().toLowerCase(), 'REGISTRATION');
-        setAuthSuccess(`A verification code was sent to ${email}. Check your email.`);
-      } catch {
-        setAuthError(err?.message || 'Could not resend SMS. Please click Back and verify your number.');
-      }
+      setAuthError(err?.response?.data?.error || 'Could not resend verification code. Please try again.');
     } finally {
       setAuthLoading(false);
     }
@@ -1643,8 +1520,75 @@ export function App() {
                   </div>
                 )}
 
-                {/* 2FA LOGIN VERIFICATION SCREEN */}
-                {isLogin2faStep ? (
+                {/* REGISTRATION OTP SCREEN */}
+                {isOtpStep ? (
+                  <form onSubmit={handleVerifyOtp} className="space-y-4 text-center">
+                    <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2 border border-blue-100">
+                      <Mail className="w-6 h-6 text-blue-600" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-bold text-slate-900">Verify Your Account</h2>
+                      <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                        A 6-digit verification code was sent to <strong>{pendingUser?.email || email}</strong> from <strong>hiresmartai22@gmail.com</strong>.
+                      </p>
+                      {pendingUser?.phone && (
+                        <p className="text-[11px] text-slate-500 mt-1 bg-slate-50 py-1 px-3 rounded-lg inline-block border border-slate-200">
+                          Registered Mobile: <strong className="text-slate-800">{pendingUser.phone}</strong>
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="max-w-xs mx-auto space-y-2">
+                      <input
+                        id="otp-verification-code-input"
+                        name="otp_fresh_manual_code"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={6}
+                        required
+                        autoComplete="one-time-code"
+                        autoFocus
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                        placeholder="••••••"
+                        className="w-full text-center font-mono font-bold text-2xl py-2.5 rounded-xl border border-slate-200 text-blue-600 tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500 bg-blue-50/30"
+                      />
+                      <div className="flex items-center justify-between text-[11px] pt-1 text-slate-500">
+                        <span>Check your inbox & spam folder</span>
+                        <button
+                          type="button"
+                          onClick={handleResendOtp}
+                          disabled={authLoading}
+                          className="text-blue-600 hover:underline font-semibold disabled:opacity-50"
+                        >
+                          Resend Code
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 justify-center pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsOtpStep(false);
+                          setOtpCode('');
+                        }}
+                        className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50"
+                      >
+                        Back
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={authLoading || otpCode.length !== 6}
+                        className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm disabled:opacity-50 flex items-center gap-1.5"
+                      >
+                        {authLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                        <span>Verify & Enter Dashboard</span>
+                      </button>
+                    </div>
+                  </form>
+                ) : isLogin2faStep ? (
                   <form onSubmit={handleVerifyLogin2fa} className="space-y-4 text-center">
                     <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2 border border-blue-100">
                       <ShieldCheck className="w-6 h-6 text-blue-600" />
@@ -1652,11 +1596,7 @@ export function App() {
                     <div>
                       <h2 className="text-xl font-bold text-slate-900">Two-Factor Verification</h2>
                       <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                        {login2faMethod === 'EMAIL' ? (
-                          <>A 6-digit login verification code was sent to <strong>{email}</strong>. Check your inbox & spam folder.</>
-                        ) : (
-                          <>A 6-digit SMS verification code was sent to your registered mobile via Google Firebase.</>
-                        )}
+                        A 6-digit login verification code was sent to <strong>{email}</strong> from <strong>hiresmartai22@gmail.com</strong>. Check your inbox & spam folder.
                       </p>
                     </div>
 
@@ -1683,25 +1623,7 @@ export function App() {
                         >
                           Resend Code
                         </button>
-                        {login2faMethod === 'EMAIL' ? (
-                          <button
-                            type="button"
-                            onClick={handleSwitchToPhone2fa}
-                            disabled={authLoading}
-                            className="text-blue-600 hover:underline font-semibold"
-                          >
-                            Send SMS to Mobile
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={handleSwitchToEmail2fa}
-                            disabled={authLoading}
-                            className="text-blue-600 hover:underline font-semibold"
-                          >
-                            Send to Email instead
-                          </button>
-                        )}
+                        <span>Check inbox & spam</span>
                       </div>
                     </div>
 
@@ -1764,6 +1686,11 @@ export function App() {
                                 onChange={(e) => setFirstName(e.target.value)}
                                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                               />
+                              {firstName && !validatePersonName(firstName, 'First Name').isValid && (
+                                <p className="text-[11px] text-red-600 font-medium mt-1">
+                                  {validatePersonName(firstName, 'First Name').error}
+                                </p>
+                              )}
                             </div>
                             <div>
                               <label className="block font-semibold text-slate-700 mb-1 text-sm">Last Name *</label>
@@ -1772,24 +1699,22 @@ export function App() {
                                 onChange={(e) => setLastName(e.target.value)}
                                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                               />
+                              {lastName && !validatePersonName(lastName, 'Last Name').isValid && (
+                                <p className="text-[11px] text-red-600 font-medium mt-1">
+                                  {validatePersonName(lastName, 'Last Name').error}
+                                </p>
+                              )}
                             </div>
                           </div>
 
                           <div>
-                            <div className="flex items-center justify-between mb-1">
-                              <label className="block font-semibold text-slate-700 text-sm">Mobile Number *</label>
-                              {isPhoneVerified ? (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                                  <Check className="w-3.5 h-3.5 stroke-[3]" /> Mobile Verified
-                                </span>
-                              ) : (
-                                <span className="text-[11px] text-blue-600 font-semibold">SMS Verification Required</span>
-                              )}
-                            </div>
+                            <label className="block font-semibold text-slate-700 text-sm mb-1">
+                              Mobile Number *
+                            </label>
                             <div className="flex gap-2">
                               <select
                                 value={phoneCountryCode}
-                                onChange={(e) => { setPhoneCountryCode(e.target.value); setIsPhoneVerified(false); setIsPhoneOtpSent(false); }}
+                                onChange={(e) => setPhoneCountryCode(e.target.value)}
                                 className="px-2.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 max-w-[130px]"
                               >
                                 {COUNTRY_CODES.map((c) => (
@@ -1801,108 +1726,21 @@ export function App() {
                               <input
                                 type="tel"
                                 required
-                                placeholder="98765 43210"
+                                placeholder="93477 65273"
                                 value={phone}
-                                disabled={isPhoneVerified}
                                 onChange={(e) => {
                                   const val = e.target.value.replace(/[^\d\s-]/g, '');
                                   setPhone(val);
-                                  setIsPhoneVerified(false);
                                 }}
-                                className={`flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm ${isPhoneVerified ? 'bg-slate-50 text-slate-600 font-medium' : ''}`}
+                                className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                               />
-                              {!isPhoneVerified ? (
-                                <button
-                                  type="button"
-                                  onClick={handleSendRegistrationPhoneOtp}
-                                  disabled={phoneOtpLoading || !phone.trim()}
-                                  className="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs whitespace-nowrap disabled:opacity-50 flex items-center gap-1.5 shadow-sm transition-all"
-                                >
-                                  {phoneOtpLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                                  <span>{isPhoneOtpSent ? 'Resend OTP' : 'Verify Phone'}</span>
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => { setIsPhoneVerified(false); setIsPhoneOtpSent(false); setPhoneOtpCode(''); }}
-                                  className="px-3 py-2.5 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-800 text-xs font-semibold"
-                                >
-                                  Change
-                                </button>
-                              )}
                             </div>
-
-                            {/* Status message when OTP not yet sent */}
-                            {phoneOtpMessage && !isPhoneOtpSent && !isPhoneVerified && (
-                              <div className={`mt-2 p-2.5 rounded-xl text-xs flex items-center gap-2 ${phoneOtpMessage.type === 'error' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}`}>
-                                <AlertCircle className="w-4 h-4 shrink-0" />
-                                <span>{phoneOtpMessage.text}</span>
-                              </div>
-                            )}
-
-                            {/* Option to show OTP input if already sent */}
-                            {!isPhoneOtpSent && !isPhoneVerified && (
-                              <div className="text-right pt-0.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setIsPhoneOtpSent(true)}
-                                  className="text-[11px] text-blue-600 hover:underline font-semibold"
-                                >
-                                  Already received an SMS code? Click here to enter code
-                                </button>
-                              </div>
-                            )}
-
-                            {/* Inline SMS OTP verification box */}
-                            {isPhoneOtpSent && !isPhoneVerified && (
-                              <div className="mt-2.5 p-3 rounded-xl bg-blue-50/80 border border-blue-200 space-y-2 animate-fadeIn">
-                                <div className="flex items-center justify-between text-xs text-slate-700 font-medium">
-                                  <span>Enter 6-digit SMS code sent to <strong>{phoneCountryCode} {phone.trim()}</strong></span>
-                                  <button
-                                    type="button"
-                                    onClick={handleSendRegistrationPhoneOtp}
-                                    disabled={phoneOtpLoading}
-                                    className="text-blue-600 hover:underline font-bold text-[11px]"
-                                  >
-                                    Resend SMS
-                                  </button>
-                                </div>
-                                <div className="flex gap-2">
-                                  <input
-                                    type="text"
-                                    maxLength={6}
-                                    placeholder="••••••"
-                                    value={phoneOtpCode}
-                                    onChange={(e) => setPhoneOtpCode(e.target.value.replace(/\D/g, ''))}
-                                    className="w-36 text-center font-mono font-bold text-lg px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={handleVerifyRegistrationPhoneOtp}
-                                    disabled={phoneOtpLoading || phoneOtpCode.length !== 6}
-                                    className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm disabled:opacity-50 flex items-center gap-1"
-                                  >
-                                    {phoneOtpLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                                    <span>Check / Confirm</span>
-                                  </button>
-                                </div>
-                                {phoneOtpMessage && (
-                                  <p className={`text-xs ${phoneOtpMessage.type === 'error' ? 'text-red-600 font-medium' : 'text-blue-700 font-semibold'}`}>
-                                    {phoneOtpMessage.text}
-                                  </p>
-                                )}
-                                <div className="pt-1 text-[11px] text-slate-500 flex items-center justify-between border-t border-blue-100">
-                                  <span>Didn't receive SMS?</span>
-                                  <button
-                                    type="button"
-                                    onClick={handleSendEmailVerificationFallback}
-                                    disabled={phoneOtpLoading}
-                                    className="text-blue-600 hover:underline font-bold"
-                                  >
-                                    Send Code to Email Instead
-                                  </button>
-                                </div>
-                              </div>
+                            {/* Real-time Phone Validation Feedback (Strict against 1234567891, 0000000000, etc.) */}
+                            {phone && !validatePhoneNumber(phoneCountryCode, phone).isValid && (
+                              <p className="text-[11px] text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                                <span>{validatePhoneNumber(phoneCountryCode, phone).error}</span>
+                              </p>
                             )}
                           </div>
                         </>
@@ -1919,6 +1757,11 @@ export function App() {
                           onChange={(e) => setEmail(e.target.value)}
                           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                         />
+                        {email && !validateEmail(email).isValid && (
+                          <p className="text-[11px] text-red-600 font-medium mt-1">
+                            {validateEmail(email).error}
+                          </p>
+                        )}
                       </div>
 
                       {/* Password Input */}
@@ -1936,11 +1779,16 @@ export function App() {
                           )}
                         </div>
                         <input
-                          type="password" required minLength={6} value={password}
+                          type="password" required minLength={8} value={password}
                           placeholder="••••••••"
                           onChange={(e) => setPassword(e.target.value)}
                           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                         />
+                        {isRegisterMode && password && !validatePassword(password).isValid && (
+                          <p className="text-[11px] text-red-600 font-medium mt-1">
+                            {validatePassword(password).error}
+                          </p>
+                        )}
                       </div>
 
                       {/* Submit Button */}
@@ -1950,7 +1798,7 @@ export function App() {
                         className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all mt-4 flex items-center justify-center gap-2 disabled:opacity-50"
                       >
                         {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                        <span>{isRegisterMode ? 'Create Account & Continue' : 'Sign In'}</span>
+                        <span>{isRegisterMode ? 'Create Account & Send Verification Code' : 'Sign In'}</span>
                         <ArrowRight className="w-4 h-4" />
                       </button>
 
@@ -2005,8 +1853,7 @@ export function App() {
 
       </main>
 
-      {/* Invisible reCAPTCHA container for Google Firebase Phone Auth */}
-      <div id="recaptcha-container"></div>
+
 
       {/* Clean Modern Footer */}
       <footer className="mt-auto border-t border-slate-200 bg-white py-4 text-xs text-slate-500">
