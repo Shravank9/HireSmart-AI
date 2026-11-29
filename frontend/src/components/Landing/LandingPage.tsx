@@ -272,7 +272,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Default credentials: admin@hiresmart.ai</span>
+                  <span>Default credentials: hiresmartai22@gmail.com</span>
                 </div>
               </div>
             </div>

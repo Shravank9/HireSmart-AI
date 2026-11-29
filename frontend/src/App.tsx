@@ -474,9 +474,9 @@ export function App() {
             status: 'ACTIVE'
           };
           loginUser(`token-${Date.now()}`, user);
-        } else if (email.trim().toLowerCase() === 'admin@hiresmart.ai' && password === 'Password@123') {
+        } else if (email.trim().toLowerCase() === 'hiresmartai22@gmail.com' && password === '227R1a6622@') {
           loginUser(`token-admin-${Date.now()}`, {
-            id: 1, email: 'admin@hiresmart.ai', fullName: 'HireSmart SuperAdmin',
+            id: 1, email: 'hiresmartai22@gmail.com', fullName: 'HireSmart Admin',
             role: 'ADMIN', isVerified: true, status: 'ACTIVE'
           });
         } else {
@@ -1290,7 +1290,7 @@ export function App() {
                       </label>
                       <input
                         type="email" required value={email}
-                        placeholder={authRole === 'ADMIN' ? 'admin@hiresmart.ai' : (authRole === 'RECRUITER' ? 'recruiter@techcorp.com' : 'candidate@email.com')}
+                        placeholder={authRole === 'ADMIN' ? 'hiresmartai22@gmail.com' : (authRole === 'RECRUITER' ? 'recruiter@company.com' : 'candidate@email.com')}
                         onChange={(e) => setEmail(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                       />

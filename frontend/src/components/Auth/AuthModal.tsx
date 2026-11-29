@@ -664,7 +664,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                   <input
                     type="email" required
-                    placeholder={selectedRole === 'admin' ? 'admin@hiresmart.ai' : (selectedRole === 'recruiter' ? 'recruiter@company.com' : 'candidate@email.com')}
+                    placeholder={selectedRole === 'admin' ? 'hiresmartai22@gmail.com' : (selectedRole === 'recruiter' ? 'recruiter@company.com' : 'candidate@email.com')}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
