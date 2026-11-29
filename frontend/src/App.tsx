@@ -346,24 +346,45 @@ export function App() {
     if (currentUser?.role === 'ADMIN') {
       const fetchAdminJobs = async () => {
         try {
-          const res = await api.getAdminPendingJobs();
-          if (res.data && Array.isArray(res.data) && res.data.length > 0) {
-            setJobs(prev => {
-              const map = new Map<number, Job>();
-              prev.forEach(j => map.set(j.id, j));
-              res.data.forEach((j: any) => {
-                map.set(j.id, {
-                  ...j,
-                  companyName: j.company?.name || j.companyName || 'Hiring Company',
-                  approvalStatus: j.approvalStatus || 'PENDING_APPROVAL',
-                  status: j.status || 'PENDING'
-                });
+          // Fetch ALL jobs (pending + approved + rejected) for admin view
+          const [pendingRes, allRes] = await Promise.allSettled([
+            api.getAdminPendingJobs(),
+            api.getAdminAllJobs()
+          ]);
+
+          const map = new Map<number, Job>();
+
+          // Merge all jobs from backend into state
+          if (allRes.status === 'fulfilled' && allRes.value.data && Array.isArray(allRes.value.data)) {
+            allRes.value.data.forEach((j: any) => {
+              map.set(j.id, {
+                ...j,
+                companyName: j.company?.name || j.companyName || 'Hiring Company',
+                approvalStatus: j.approvalStatus || 'PENDING_APPROVAL',
+                status: j.status || 'PENDING'
               });
-              return Array.from(map.values());
+            });
+          } else if (pendingRes.status === 'fulfilled' && pendingRes.value.data && Array.isArray(pendingRes.value.data)) {
+            pendingRes.value.data.forEach((j: any) => {
+              map.set(j.id, {
+                ...j,
+                companyName: j.company?.name || j.companyName || 'Hiring Company',
+                approvalStatus: j.approvalStatus || 'PENDING_APPROVAL',
+                status: j.status || 'PENDING'
+              });
+            });
+          }
+
+          if (map.size > 0) {
+            setJobs(prev => {
+              const merged = new Map<number, Job>();
+              prev.forEach(j => merged.set(j.id, j));
+              map.forEach((j, id) => merged.set(id, j));
+              return Array.from(merged.values());
             });
           }
         } catch (err) {
-          console.warn("Could not fetch admin pending jobs:", err);
+          console.warn("Could not fetch admin jobs:", err);
         }
       };
       fetchAdminJobs();
@@ -1281,6 +1302,7 @@ export function App() {
                 requiredSkills: newJob.requiredSkills
               });
               if (res.data && res.data.id) {
+                // Replace temp local job with real backend ID so admin can approve it
                 const backendSavedJob: Job = { ...pendingJob, id: res.data.id };
                 setJobs(prev => [backendSavedJob, ...prev.filter(j => j.id !== pendingJob.id)]);
                 try {
@@ -1288,11 +1310,13 @@ export function App() {
                   const updated = [backendSavedJob, ...currentStored.filter(j => j.id !== pendingJob.id && j.id !== backendSavedJob.id)];
                   localStorage.setItem('hiresmart_custom_jobs', JSON.stringify(updated));
                 } catch { }
+                showToast(`✅ "${newJob.title}" (${newJob.vacanciesCount || 1} openings) saved to database! Admin will review and approve.`);
               }
-            } catch (e) {
-              console.warn("Backend job save notice:", e);
+            } catch (e: any) {
+              const errMsg = e?.response?.data?.message || e?.message || 'Network error';
+              console.warn("Backend job save failed:", errMsg);
+              showToast(`⚠️ Job posted locally only — backend error: ${errMsg}. Please try again.`);
             }
-            showToast(`Vacancy "${newJob.title}" (${newJob.vacanciesCount || 1} openings) submitted! It is now in the Admin portal for verification.`);
           }}
         />
 
