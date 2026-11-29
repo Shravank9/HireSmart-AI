@@ -910,7 +910,7 @@ export function App() {
     } catch (e) {
       console.warn("Backend approveJob notice:", e);
     }
-    showToast('Job vacancy APPROVED and published to seekers!');
+    showToast('Job vacancy APPROVED! AI Job Alert email dispatched to matching candidates.');
   };
 
   const handleRejectJob = async (jobId: number) => {
