@@ -179,30 +179,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           ) : (
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setActiveTab('home')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
-                  activeTab === 'home'
-                    ? 'bg-[#F5F3FF] text-[#4338CA] border border-purple-200'
-                    : 'text-slate-600 hover:text-[#4338CA] hover:bg-[#F5F3FF]'
-                }`}
-              >
-                Home
-              </button>
-              <button
-                onClick={() => setActiveTab('jobs')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
-                  activeTab === 'jobs'
-                    ? 'bg-[#F5F3FF] text-[#4338CA] border border-purple-200'
-                    : 'text-slate-600 hover:text-[#4338CA] hover:bg-[#F5F3FF]'
-                }`}
-              >
-                Explore Jobs
-              </button>
-              <button
                 onClick={() => setActiveTab('auth')}
-                className="px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md shadow-[#4338CA]/25 bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white"
+                className="px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md shadow-[#4338CA]/25 bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white flex items-center gap-1.5"
               >
-                Sign In / Register
+                <span>Sign In / Register</span>
               </button>
             </div>
           )}

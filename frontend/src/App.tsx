@@ -330,7 +330,7 @@ export function App() {
 
   // Initialize Google Sign-In with official Google Identity Services
   useEffect(() => {
-    if (activeTab !== 'auth' || isSelectingRole || isOtpStep) return;
+    if ((activeTab !== 'auth' && activeTab !== 'home') || isSelectingRole || isOtpStep) return;
 
     const initGoogle = () => {
       const g = (window as any).google;
@@ -1117,72 +1117,8 @@ export function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* VIEW 1: RICH LANDING PAGE (DEFAULT FOR /) */}
-        {activeTab === 'home' && (
-          <LandingPage
-            approvedJobs={approvedJobs}
-            onOpenRegister={(role) => {
-              setAuthRole(role.toUpperCase() as any);
-              setIsRegisterMode(true);
-              setActiveTab('auth');
-            }}
-            onOpenLogin={(role) => {
-              setAuthRole(role.toUpperCase() as any);
-              setIsRegisterMode(false);
-              setActiveTab('auth');
-            }}
-            onQuickDemo={(role) => {
-              setAuthRole(role);
-              setIsRegisterMode(false);
-              setActiveTab('auth');
-            }}
-            onSelectJob={() => setActiveTab('jobs')}
-            onBrowseAllJobs={() => setActiveTab('jobs')}
-          />
-        )}
-
-        {/* VIEW 2: PUBLIC EXPLORE JOBS PAGE (FOR /jobs) */}
-        {activeTab === 'jobs' && (
-          <div className="space-y-6">
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-bold text-slate-900">Explore Open Tech Opportunities</h1>
-                <p className="text-xs text-slate-500 mt-1">
-                  Browse live verified engineering vacancies. Sign in or register to submit applications and run AI matching.
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  setAuthRole('CANDIDATE');
-                  setIsRegisterMode(true);
-                  setActiveTab('auth');
-                }}
-                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition-all"
-              >
-                Register as Job Seeker →
-              </button>
-            </div>
-            <JobsBrowse
-              jobs={approvedJobs}
-              resumes={resumes}
-              onApply={() => {
-                setAuthRole('CANDIDATE');
-                setIsRegisterMode(false);
-                setActiveTab('auth');
-                showToast('Please sign in or register to apply for this vacancy.');
-              }}
-              onOpenUpload={() => {
-                setAuthRole('CANDIDATE');
-                setIsRegisterMode(true);
-                setActiveTab('auth');
-                showToast('Please create an account to upload your resume.');
-              }}
-            />
-          </div>
-        )}
-
         {/* VIEW 3A: ONBOARDING ROLE SELECTION & SUPERSET PROFILE SETUP */}
-        {activeTab === 'auth' && isSelectingRole && (
+        {(activeTab === 'auth' || activeTab === 'home') && isSelectingRole && (
           <div className="max-w-2xl mx-auto my-8 animate-fade-in px-4">
             <div className="bg-white border border-purple-100 shadow-2xl rounded-3xl overflow-hidden p-6 sm:p-10">
 
@@ -1458,7 +1394,7 @@ export function App() {
         )}
 
         {/* VIEW 3B: SIGN IN / REGISTRATION SPLIT CARD (Blueprint Screens 2 & 3) */}
-        {activeTab === 'auth' && !isSelectingRole && (
+        {(activeTab === 'auth' || activeTab === 'home') && !isSelectingRole && (
           <div className="max-w-4xl mx-auto my-6 animate-fade-in">
             <div className="bg-white border border-slate-200/90 shadow-xl rounded-3xl overflow-hidden flex flex-col md:flex-row">
 
