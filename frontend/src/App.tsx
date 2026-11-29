@@ -367,6 +367,30 @@ export function App() {
         }
       };
       fetchAdminJobs();
+    } else if (currentUser?.role === 'RECRUITER') {
+      const fetchRecruiterJobs = async () => {
+        try {
+          const res = await api.getRecruiterJobs();
+          if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+            setJobs(prev => {
+              const map = new Map<number, Job>();
+              prev.forEach(j => map.set(j.id, j));
+              res.data.forEach((j: any) => {
+                map.set(j.id, {
+                  ...j,
+                  companyName: j.company?.name || j.companyName || 'Hiring Company',
+                  approvalStatus: j.approvalStatus || (j.status === 'ACTIVE' ? 'APPROVED' : 'PENDING_APPROVAL'),
+                  status: j.status || 'PENDING'
+                });
+              });
+              return Array.from(map.values());
+            });
+          }
+        } catch (err) {
+          console.warn("Could not fetch recruiter jobs:", err);
+        }
+      };
+      fetchRecruiterJobs();
     }
   }, [currentUser, activeTab]);
 
@@ -1154,6 +1178,7 @@ export function App() {
                     <JobsBrowse
                       jobs={jobs}
                       resumes={resumes}
+                      currentUserRole="RECRUITER"
                       onApply={() => { }}
                       onOpenUpload={() => { }}
                     />

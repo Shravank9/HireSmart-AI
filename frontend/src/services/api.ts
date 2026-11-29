@@ -106,6 +106,7 @@ export const api = {
   // Jobs
   getJobs: (search?: string) => apiClient.get<Job[]>('/jobs', { params: { search } }),
   getJobById: (id: number) => apiClient.get<Job>(`/jobs/${id}`),
+  getRecruiterJobs: () => apiClient.get<Job[]>('/recruiter/jobs'),
   createJob: (data: any) => apiClient.post<Job>('/jobs', data),
 
   // Resumes & Cloudflare R2

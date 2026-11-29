@@ -237,13 +237,23 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
                   <div className="overflow-hidden">
                     <h4 className="text-sm font-bold text-slate-900 leading-tight truncate">{job.title}</h4>
                     <span className="text-xs text-slate-500 truncate block">{job.companyName || 'Hiring Organization'} • {job.location || 'Remote'}</span>
+                    {job.department && (
+                      <span className="text-[11px] text-slate-400 truncate block mt-0.5">🎓 {job.department}</span>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center justify-between text-xs pt-1 border-t border-purple-50">
-                  <span className="font-bold text-slate-700">{formatSalaryInr(job.salaryMin, job.salaryMax)}</span>
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                    {job.jobType || 'Full Time'}
-                  </span>
+                  <span className="font-bold text-slate-700">{formatSalaryInr(job.minSalary, job.maxSalary)}</span>
+                  <div className="flex items-center gap-1.5">
+                    {job.vacanciesCount && (
+                      <span className="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 font-bold text-[10px] border border-purple-100">
+                        {job.vacanciesCount} Openings
+                      </span>
+                    )}
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                      {(job.employmentType || 'FULL_TIME').replace('_', ' ')}
+                    </span>
+                  </div>
                 </div>
               </div>
             ))}

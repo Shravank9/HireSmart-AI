@@ -21,6 +21,7 @@ import { formatSalaryInr } from '../../utils/currency';
 interface JobsBrowseProps {
   jobs: Job[];
   resumes: Resume[];
+  currentUserRole?: string;
   onApply: (job: Job, resumeId: number, customResume?: Resume) => void;
   onOpenUpload: () => void;
 }
@@ -28,6 +29,7 @@ interface JobsBrowseProps {
 export const JobsBrowse: React.FC<JobsBrowseProps> = ({
   jobs,
   resumes,
+  currentUserRole,
   onApply,
   onOpenUpload
 }) => {
@@ -43,8 +45,11 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
   const ALL_SKILLS = ['All', 'Java', 'Python', 'React.js', 'Spring Boot', 'Node.js', 'SQL', 'AWS', 'Docker', 'Microservices'];
 
   const approvedJobs = useMemo(() => {
-    return jobs.filter(j => j.approvalStatus === 'APPROVED' && j.status === 'ACTIVE');
-  }, [jobs]);
+    if (currentUserRole === 'RECRUITER' || currentUserRole === 'ADMIN') {
+      return jobs;
+    }
+    return jobs.filter(j => j.approvalStatus === 'APPROVED' || j.status === 'ACTIVE');
+  }, [jobs, currentUserRole]);
 
   const filteredJobs = useMemo(() => {
     return approvedJobs.filter(job => {
@@ -194,22 +199,45 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
                   <div>
                     <span className="text-sm font-bold text-blue-600 flex items-center gap-1.5 mb-1">
                       <Building className="w-4 h-4 text-blue-600 shrink-0" />
-                      {job.companyName}
+                      {job.companyName || 'Hiring Organization'}
                     </span>
                     <h3 className="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
                       {job.title}
                     </h3>
                   </div>
-                  <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold whitespace-nowrap">
-                    {job.employmentType.replace('_', ' ')}
-                  </span>
+                  <div className="flex items-center gap-2 flex-wrap justify-end">
+                    {job.vacanciesCount && (
+                      <span className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-bold border border-purple-200">
+                        {job.vacanciesCount} Openings
+                      </span>
+                    )}
+                    {(currentUserRole === 'RECRUITER' || currentUserRole === 'ADMIN') && (
+                      (job.approvalStatus === 'APPROVED' || job.status === 'ACTIVE') ? (
+                        <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
+                          ✓ Live
+                        </span>
+                      ) : (
+                        <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold border border-amber-200">
+                          ⏳ Pending Approval
+                        </span>
+                      )
+                    )}
+                    <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold whitespace-nowrap">
+                      {job.employmentType.replace('_', ' ')}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Location and Salary (Indian Rupee ₹) */}
-                <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600 mt-3 font-medium">
+                {/* Location, Department, and Salary (Indian Rupee ₹) */}
+                <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600 mt-3 font-medium">
                   <span className="flex items-center gap-1.5">
                     <MapPin className="w-4 h-4 text-slate-400 shrink-0" /> {job.location}
                   </span>
+                  {job.department && (
+                    <span className="flex items-center gap-1 text-slate-600 text-xs bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+                      🎓 {job.department}
+                    </span>
+                  )}
                   <span className="flex items-center gap-1 text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
                     <IndianRupee className="w-3.5 h-3.5 shrink-0" /> {formatSalaryInr(job.minSalary, job.maxSalary)}
                   </span>
@@ -261,9 +289,22 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
               <h2 className="text-2xl font-bold text-slate-900 mt-1">
                 {selectedJob.title}
               </h2>
-              <div className="mt-3 flex flex-wrap gap-4 text-sm text-slate-600 font-medium">
+              <div className="mt-3 flex flex-wrap gap-3 text-sm text-slate-600 font-medium items-center">
                 <span>📍 {selectedJob.location}</span>
                 <span>💼 {selectedJob.employmentType.replace('_', ' ')}</span>
+                {selectedJob.vacanciesCount && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-xs font-bold border border-purple-200">
+                    {selectedJob.vacanciesCount} Openings
+                  </span>
+                )}
+                {selectedJob.department && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
+                    🎓 {selectedJob.department}
+                  </span>
+                )}
+                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">
+                  {selectedJob.experienceLevel}
+                </span>
                 <span className="text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200 flex items-center gap-1">
                   <IndianRupee className="w-3.5 h-3.5" /> {formatSalaryInr(selectedJob.minSalary, selectedJob.maxSalary)}
                 </span>

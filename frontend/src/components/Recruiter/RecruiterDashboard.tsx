@@ -13,10 +13,14 @@ import {
   Eye,
   Filter,
   Search,
-  Check
+  Check,
+  Building,
+  MapPin,
+  IndianRupee
 } from 'lucide-react';
 import { Application, Job } from '../../types';
 import { ResumeViewerModal } from './ResumeViewerModal';
+import { formatSalaryInr } from '../../utils/currency';
 
 interface RecruiterDashboardProps {
   jobs: Job[];
@@ -52,7 +56,9 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
     });
   }, [applications, selectedStage, searchQuery]);
 
-  const activeJobsCount = jobs.filter(j => j.status === 'ACTIVE' || j.approvalStatus === 'APPROVED' || !j.approvalStatus).length;
+  const totalOpenings = jobs.reduce((sum, j) => sum + (j.vacanciesCount || 1), 0);
+  const activeJobsCount = jobs.filter(j => j.status === 'ACTIVE' || j.approvalStatus === 'APPROVED').length;
+  const pendingJobsCount = jobs.filter(j => j.status === 'PENDING' || j.approvalStatus === 'PENDING_APPROVAL' || j.approvalStatus === 'PENDING').length;
   const applicationsCount = applications.length;
   const shortlistedCount = applications.filter(a => a.status === 'SHORTLISTED').length;
   const hiredCount = applications.filter(a => a.status === 'SELECTED').length;
@@ -70,7 +76,7 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
             Welcome, Recruiter! ✨
           </h1>
           <p className="text-sm text-purple-100 leading-relaxed">
-            Find the best talent for your team. Review automated AI candidate scores, resume matches, and schedule interviews.
+            Manage your hiring pipelines. Review your posted vacancies, track applicant match scores, and conduct candidate interviews.
           </p>
           <div className="pt-2">
             <button
@@ -78,7 +84,7 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
               className="px-5 py-2.5 rounded-xl bg-white text-[#4338CA] hover:bg-purple-50 font-bold text-xs shadow-md transition-all flex items-center gap-2"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>Post a Job</span>
+              <span>Post a Vacancy</span>
             </button>
           </div>
         </div>
@@ -97,62 +103,151 @@ export const RecruiterDashboard: React.FC<RecruiterDashboardProps> = ({
       {/* Blueprint Screen 5: 4 Stat Cards Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         
-        {/* Card 1: Active Jobs */}
+        {/* Card 1: Live & Active Jobs */}
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">Active Jobs</span>
+            <span className="text-xs font-bold text-slate-500">Live Vacancies</span>
             <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
               <Briefcase className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-4">
             <span className="text-3xl font-extrabold text-slate-900">{activeJobsCount}</span>
-            <p className="text-[11px] text-slate-400 font-semibold mt-0.5">Live Vacancies</p>
+            <p className="text-[11px] text-slate-400 font-semibold mt-0.5">Approved & Published</p>
           </div>
         </div>
 
-        {/* Card 2: Applications */}
+        {/* Card 2: Total Openings */}
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">Applications</span>
+            <span className="text-xs font-bold text-slate-500">Total Openings</span>
             <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
               <Users className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-4">
-            <span className="text-3xl font-extrabold text-slate-900">{applicationsCount}</span>
-            <p className="text-[11px] text-slate-400 font-semibold mt-0.5">Received Resumes</p>
+            <span className="text-3xl font-extrabold text-purple-700">{totalOpenings}</span>
+            <p className="text-[11px] text-purple-600 font-semibold mt-0.5">Vacancies Across Roles</p>
           </div>
         </div>
 
-        {/* Card 3: Shortlisted */}
+        {/* Card 3: Pending Verification */}
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">Shortlisted</span>
+            <span className="text-xs font-bold text-slate-500">Pending Review</span>
+            <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <Clock className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-4">
+            <span className="text-3xl font-extrabold text-amber-600">{pendingJobsCount}</span>
+            <p className="text-[11px] text-amber-600 font-semibold mt-0.5">In SuperAdmin Verification</p>
+          </div>
+        </div>
+
+        {/* Card 4: Applications Received */}
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-500">Applications</span>
             <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <Award className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-4">
-            <span className="text-3xl font-extrabold text-emerald-600">{shortlistedCount}</span>
-            <p className="text-[11px] text-emerald-600 font-semibold mt-0.5">Top AI Matches</p>
+            <span className="text-3xl font-extrabold text-emerald-600">{applicationsCount}</span>
+            <p className="text-[11px] text-emerald-600 font-semibold mt-0.5">{shortlistedCount} Shortlisted</p>
           </div>
         </div>
 
-        {/* Card 4: Hired */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">Hired</span>
-            <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
+      </div>
+
+      {/* Recruiter's Posted Job Openings Section */}
+      <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-sm space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Your Posted Vacancies</h2>
+            <p className="text-xs text-slate-500">All vacancies created by your hiring team with real-time status</p>
           </div>
-          <div className="mt-4">
-            <span className="text-3xl font-extrabold text-slate-900">{hiredCount}</span>
-            <p className="text-[11px] text-slate-400 font-semibold mt-0.5">Offers Accepted</p>
-          </div>
+          <button
+            onClick={onOpenCreateJobModal}
+            className="px-4 py-2 bg-[#4338CA] hover:bg-[#3730A3] text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 self-start sm:self-auto"
+          >
+            <PlusCircle className="w-3.5 h-3.5" />
+            <span>Post New Vacancy</span>
+          </button>
         </div>
 
+        {jobs.length === 0 ? (
+          <div className="text-center py-10 text-slate-400 text-xs">
+            No vacancies posted yet. Click "+ Post New Vacancy" above to post your first opening!
+          </div>
+        ) : (
+          <div className="space-y-3.5">
+            {jobs.map((j) => {
+              const isApproved = j.approvalStatus === 'APPROVED' || j.status === 'ACTIVE';
+              return (
+                <div key={j.id} className="p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-blue-400 bg-white hover:bg-blue-50/20 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-slate-900 text-sm sm:text-base">{j.title}</span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200 flex items-center gap-1">
+                        <Building className="w-3 h-3 text-blue-600" />
+                        {j.companyName || 'Hiring Company'}
+                      </span>
+                      {j.vacanciesCount && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-xs font-bold border border-purple-200">
+                          {j.vacanciesCount} Openings
+                        </span>
+                      )}
+                      {isApproved ? (
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Live & Approved
+                        </span>
+                      ) : (
+                        <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5 text-amber-600 animate-pulse" /> Pending SuperAdmin Approval
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="text-xs text-slate-500 flex items-center gap-3.5 flex-wrap">
+                      <span className="flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-slate-400" /> {j.location}
+                      </span>
+                      {j.department && (
+                        <span className="bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-md font-medium">
+                          🎓 {j.department}
+                        </span>
+                      )}
+                      <span className="bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-md font-medium">
+                        💼 {j.experienceLevel}
+                      </span>
+                      <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 flex items-center gap-1">
+                        <IndianRupee className="w-3 h-3" /> {formatSalaryInr(j.minSalary, j.maxSalary)}
+                      </span>
+                    </div>
+
+                    {j.requiredSkills && j.requiredSkills.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {j.requiredSkills.map((sk, idx) => (
+                          <span key={idx} className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md text-[11px] font-medium">
+                            {sk}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 self-end md:self-auto shrink-0">
+                    <span className="text-xs text-slate-400 font-medium">
+                      {isApproved ? 'Publicly visible to all job seekers' : 'Awaiting SuperAdmin verification'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Blueprint Screen 5: Recent Applications Table Card */}
