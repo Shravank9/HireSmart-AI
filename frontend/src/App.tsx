@@ -1893,16 +1893,16 @@ export function App() {
       )}
       </main>
 
-      {/* Clean Footer */}
-      <footer className="mt-auto border-t border-purple-100 bg-white py-4 text-xs text-slate-500">
+      {/* Clean Enterprise Footer */}
+      <footer className="mt-auto border-t border-purple-100 bg-white py-5 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-[#111827]">HireSmart AI</span>
+            <span className="font-extrabold text-[#111827]">HireSmart <span className="text-[#EC4899]">AI</span></span>
             <span>•</span>
-            <span className="text-[#7C3AED]">Smart Talent Management Platform</span>
+            <span className="text-slate-600 font-medium">Enterprise AI Talent Management Platform</span>
           </div>
-          <div className="text-purple-400 font-medium">
-            HireSmart Modern SaaS Workspace
+          <div className="text-slate-400 font-medium text-[11px]">
+            © 2026 HireSmart AI Inc. All rights reserved.
           </div>
         </div>
       </footer>
