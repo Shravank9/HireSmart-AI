@@ -36,6 +36,14 @@ export function formatE164(countryCode: string, phone: string): string {
  * Initialize invisible reCAPTCHA verifier attached to a DOM container ID
  */
 export function setupRecaptcha(containerId: string = 'recaptcha-container'): RecaptchaVerifier {
+  // Ensure container element exists in DOM
+  let containerEl = document.getElementById(containerId);
+  if (!containerEl) {
+    containerEl = document.createElement('div');
+    containerEl.id = containerId;
+    document.body.appendChild(containerEl);
+  }
+
   // Clear any existing verifier on window if present
   if ((window as any).recaptchaVerifier) {
     try {
@@ -43,7 +51,7 @@ export function setupRecaptcha(containerId: string = 'recaptcha-container'): Rec
     } catch { }
   }
 
-  const verifier = new RecaptchaVerifier(auth, containerId, {
+  const verifier = new RecaptchaVerifier(auth, containerEl, {
     size: 'invisible',
     callback: () => {
       // reCAPTCHA solved - will allow signInWithPhoneNumber
