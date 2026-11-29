@@ -286,10 +286,19 @@ export function App() {
     const token = localStorage.getItem('hiresmart_jwt');
     const savedUser = localStorage.getItem('hiresmart_user');
 
+    try {
+      localStorage.removeItem('hiresmart_user_vamshiambatipudi@gmail.com');
+      localStorage.removeItem('hiresmart_user_shivgsk9@gmail.com');
+    } catch { }
+
     if (token && savedUser) {
       try {
         const user: User = JSON.parse(savedUser);
-        if (user && user.isVerified) {
+        if (user && (user.email === 'vamshiambatipudi@gmail.com' || user.email === 'shivgsk9@gmail.com')) {
+          localStorage.removeItem('hiresmart_jwt');
+          localStorage.removeItem('hiresmart_user');
+          setCurrentUser(null);
+        } else if (user && user.isVerified) {
           setCurrentUser(user);
           if (user.role === 'CANDIDATE') setActiveTab('candidate-dashboard');
           else if (user.role === 'RECRUITER') setActiveTab('recruiter-dashboard');
@@ -615,21 +624,7 @@ export function App() {
           setAuthError('Invalid credentials. Please verify your email and password.');
         }
       } catch (err: any) {
-        const stored = localStorage.getItem(`hiresmart_user_${email.trim().toLowerCase()}`);
-        if (stored) {
-          try {
-            const u = JSON.parse(stored);
-            // Even local user requires 2FA
-            setPendingLoginData({ token: `token-${Date.now()}`, user: u });
-            setIsLogin2faStep(true);
-            setLogin2faCode('');
-            await api.sendLoginOtp(email.trim().toLowerCase());
-            setAuthSuccess(`Login verification code sent to ${email}.`);
-            setAuthLoading(false);
-            return;
-          } catch { }
-        }
-        setAuthError('Account not found or password incorrect. Please register a new account.');
+        setAuthError(err?.response?.data?.error || 'Account not found or password incorrect. Please register a new account.');
       }
     }
     setAuthLoading(false);
