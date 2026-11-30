@@ -53,10 +53,10 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       # Database (local MySQL via Docker network)
       DB_URL: jdbc:mysql://mysql:3306/hiresmart_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      DB_USERNAME: hiresmart
-      DB_PASSWORD: ${DB_PASSWORD:-hiresmart_pass}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
       # JWT
-      JWT_SECRET: ${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+      JWT_SECRET: ${JWT_SECRET}
       # Email (HireSmart AI Official Gmail)
       SPRING_MAIL_HOST: smtp.gmail.com
       SPRING_MAIL_PORT: 587
