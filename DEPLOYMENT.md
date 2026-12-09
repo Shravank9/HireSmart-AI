@@ -14,12 +14,11 @@ React Frontend (Vercel)
 Spring Boot Backend (Render / Docker)
         │
         ├── MySQL 8.x (TiDB Cloud / PlanetScale / Any managed MySQL)
-        ├── Cloudflare R2 (Resume cloud object storage — S3-compatible)
+        ├── Cloudflare R2 (Private resume and community media — S3-compatible)
         ├── Brevo Email API (OTP, notifications)
         └── Java Resume Processing Engine
                 ├── Apache PDFBox 3.x  → PDF text extraction
                 ├── Apache POI 5.x     → DOCX / DOC extraction
-                └── Apache Tika 2.x    → Universal fallback (ODT, RTF, TXT)
 ```
 
 ---
