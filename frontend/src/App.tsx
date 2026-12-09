@@ -156,6 +156,12 @@ export function App() {
   const [cgpa, setCgpa] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [companyWebsite, setCompanyWebsite] = useState('');
+  const [recruiterDesignation, setRecruiterDesignation] = useState('Technical Recruiter');
+  const [recruiterPhone, setRecruiterPhone] = useState('');
+  const [recruiterCompanyEmail, setRecruiterCompanyEmail] = useState('');
+  const [companyLocation, setCompanyLocation] = useState('');
+  const [companyIndustry, setCompanyIndustry] = useState('Technology & Software');
+  const [companyDescription, setCompanyDescription] = useState('');
   const [vacanciesCount, setVacanciesCount] = useState('1');
 
   // Superset-style Indian College & Degree Selector states
@@ -753,6 +759,12 @@ export function App() {
     if (chosenRole === 'CANDIDATE') {
       setOnboardingStep('seeker_education');
     } else {
+      if (!recruiterPhone) {
+        setRecruiterPhone(pendingUser?.phone || (phone ? formatE164(phoneCountryCode, phone) : ''));
+      }
+      if (!recruiterCompanyEmail) {
+        setRecruiterCompanyEmail(pendingUser?.email || email.trim().toLowerCase());
+      }
       setOnboardingStep('recruiter_company');
     }
   };
@@ -832,7 +844,14 @@ export function App() {
     try {
       roleResponse = await api.chooseRole({
         role: 'RECRUITER',
-        companyName: completedUser.companyName
+        companyName: completedUser.companyName,
+        designation: recruiterDesignation.trim() || 'Technical Recruiter',
+        phone: (recruiterPhone.trim() || pendingUser?.phone || (phone ? formatE164(phoneCountryCode, phone) : '')).trim(),
+        companyEmail: (recruiterCompanyEmail.trim() || completedUser.email).toLowerCase(),
+        companyWebsite: companyWebsite.trim(),
+        companyLocation: companyLocation.trim(),
+        industry: companyIndustry.trim() || 'Technology & Software',
+        companyDescription: companyDescription.trim()
       });
       if (!roleResponse.data?.token) {
         throw new Error('The server did not return an authenticated session.');
@@ -1329,19 +1348,20 @@ export function App() {
                   <Briefcase className="w-6 h-6" />
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                  {onboardingStep === 'role' && "What are you looking for?"}
+                  {onboardingStep === 'role' && "How would you like to use HireSmart AI?"}
                   {onboardingStep === 'seeker_education' && "Educational Qualifications"}
                   {onboardingStep === 'recruiter_company' && "Company & Hiring Profile"}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-500 mt-1.5 font-medium max-w-md mx-auto">
-                  {onboardingStep === 'role' && "Choose how you would like to use HireSmart AI to personalize your dashboard"}
+                  {onboardingStep === 'role' && "Select your account experience to personalize your dashboard"}
                   {onboardingStep === 'seeker_education' && "Connect your college & degree to unlock explainable AI job matches"}
-                  {onboardingStep === 'recruiter_company' && "Set up your recruiter profile to start publishing job listings and hiring"}
+                  {onboardingStep === 'recruiter_company' && "Complete your recruiter & company details to start posting verified job openings"}
                 </p>
               </div>
 
-              {/* STEP 1: ROLE CHOICE (2 DISTINCT CARDS) */}
+              {/* STEP 1: ROLE CHOICE (Job Seeker, Recruiter, and non-selectable Admin notice) */}
               {onboardingStep === 'role' && (
+                <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   {/* Job Seeker Card */}
                   <button
@@ -1394,6 +1414,26 @@ export function App() {
                       <ArrowRight className="w-4 h-4 ml-1" />
                     </div>
                   </button>
+                </div>
+
+                {/* C. Admin (Locked — System-Managed Only) */}
+                <div
+                  aria-disabled="true"
+                  className="p-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 flex items-center justify-between gap-4 opacity-80 cursor-not-allowed"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-700">Platform Administrator</p>
+                      <p className="text-[11px] text-slate-500">Admin access is system-managed and cannot be self-selected during signup.</p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold uppercase tracking-wide shrink-0">
+                    Invite Only
+                  </span>
+                </div>
                 </div>
               )}
 
@@ -1538,35 +1578,110 @@ export function App() {
               {onboardingStep === 'recruiter_company' && (
                 <form onSubmit={handleFinishRecruiterOnboarding} className="space-y-4">
                   <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Your Designation *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Technical Recruiter, HR Lead"
+                          value={recruiterDesignation}
+                          onChange={(e) => setRecruiterDesignation(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 font-medium"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Contact Mobile *</label>
+                        <input
+                          type="tel"
+                          required
+                          placeholder="+919876543210"
+                          value={recruiterPhone}
+                          onChange={(e) => setRecruiterPhone(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 font-medium"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Company / Organization Name *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Acme Corporation or TechCorp India"
+                          value={companyName}
+                          onChange={(e) => setCompanyName(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 font-medium"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Company Work Email *</label>
+                        <input
+                          type="email"
+                          required
+                          placeholder="hr@company.com"
+                          value={recruiterCompanyEmail}
+                          onChange={(e) => setRecruiterCompanyEmail(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 font-medium"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Company Website *</label>
+                        <input
+                          type="url"
+                          required
+                          placeholder="https://company.example.com"
+                          value={companyWebsite}
+                          onChange={(e) => setCompanyWebsite(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Company Location *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Hyderabad, Telangana"
+                          value={companyLocation}
+                          onChange={(e) => setCompanyLocation(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Industry *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Software & Cloud Services"
+                          value={companyIndustry}
+                          onChange={(e) => setCompanyIndustry(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Active Job Vacancies to Hire</label>
+                        <input
+                          type="number"
+                          min="1"
+                          value={vacanciesCount}
+                          onChange={(e) => setVacanciesCount(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                    </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Company / Organization Name *</label>
-                      <input
-                        type="text"
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Company Description *</label>
+                      <textarea
+                        rows={2}
                         required
-                        placeholder="e.g. Acme Corporation or TechCorp India"
-                        value={companyName}
-                        onChange={(e) => setCompanyName(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 font-medium"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Company Website (Optional)</label>
-                      <input
-                        type="text"
-                        placeholder="https://company.example.com"
-                        value={companyWebsite}
-                        onChange={(e) => setCompanyWebsite(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Active Job Vacancies to Hire</label>
-                      <input
-                        type="number"
-                        min="1"
-                        value={vacanciesCount}
-                        onChange={(e) => setVacanciesCount(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500"
+                        placeholder="Brief overview of your company, engineering team, and mission..."
+                        value={companyDescription}
+                        onChange={(e) => setCompanyDescription(e.target.value)}
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 resize-none"
                       />
                     </div>
                   </div>
@@ -1674,7 +1789,7 @@ export function App() {
                     <div>
                       <h2 className="text-xl font-bold text-slate-900">Verify Your Account</h2>
                       <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                        A 6-digit verification code was sent to <strong>{pendingUser?.email || email}</strong> via Brevo.
+                        A 6-digit verification code was sent to <strong>{pendingUser?.email || email}</strong> from HireSmart AI.
                       </p>
                       {pendingUser?.phone && (
                         <p className="text-[11px] text-slate-500 mt-1 bg-slate-50 py-1 px-3 rounded-lg inline-block border border-slate-200">
@@ -1741,7 +1856,7 @@ export function App() {
                     <div>
                       <h2 className="text-xl font-bold text-slate-900">Two-Factor Verification</h2>
                       <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                        A 6-digit login verification code was sent to <strong>{email}</strong> via Brevo. Check your inbox and spam folder.
+                        A 6-digit login verification code was sent to <strong>{email}</strong> from HireSmart AI. Check your inbox and spam folder.
                       </p>
                     </div>
 
