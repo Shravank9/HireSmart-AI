@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import { 
   User as UserIcon, 
   Mail, 
@@ -20,9 +21,10 @@ import {
   Plus,
   Trash2,
   X,
-  FileCheck
+  FileCheck,
+  Loader2
 } from 'lucide-react';
-import { User } from '../../types';
+import { CandidateProfileUpdate, User } from '../../types';
 import { validatePhoneNumber, validatePersonName } from '../../utils/validators';
 import { api } from '../../services/api';
 
@@ -61,11 +63,10 @@ interface AchievementItem {
 
 interface ProfileSettingsViewProps {
   currentUser: User | null;
+  onProfileUpdated: (fullName: string) => void;
 }
 
-const STORAGE_KEY = 'hiresmart_candidate_extra_profile';
-
-export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ currentUser }) => {
+export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ currentUser, onProfileUpdated }) => {
   const [activeSubTab, setActiveSubTab] = useState<'profile' | 'settings' | 'security'>('profile');
   const [isEditing, setIsEditing] = useState(false);
   const [fullName, setFullName] = useState(currentUser?.fullName || '');
@@ -73,7 +74,20 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
   const [location, setLocation] = useState('India');
   const [college, setCollege] = useState('');
   const [degree, setDegree] = useState('');
+  const [educationYear, setEducationYear] = useState('');
+  const [educationCgpa, setEducationCgpa] = useState('');
+  const [title, setTitle] = useState('');
+  const [bio, setBio] = useState('');
+  const [preferredJobRoles, setPreferredJobRoles] = useState<string[]>([]);
+  const [preferredLocations, setPreferredLocations] = useState<string[]>([]);
+  const [expectedSalary, setExpectedSalary] = useState('');
+  const [careerInterests, setCareerInterests] = useState('');
+  const [linkedinUrl, setLinkedinUrl] = useState('');
+  const [githubUrl, setGithubUrl] = useState('');
+  const [portfolioUrl, setPortfolioUrl] = useState('');
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState('');
 
   // Profile Skills, Projects, Experiences, Certificates, Achievements (Clean Production Defaults)
   const [skills, setSkills] = useState<string[]>([]);
@@ -97,30 +111,58 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
   const [showAddAch, setShowAddAch] = useState(false);
   const [newAch, setNewAch] = useState({ title: '', year: '', description: '' });
 
-  // Load from LocalStorage
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed.fullName) setFullName(parsed.fullName);
-        if (parsed.phone) setPhone(parsed.phone);
-        if (parsed.location) setLocation(parsed.location);
-        if (parsed.college) setCollege(parsed.college);
-        if (parsed.degree) setDegree(parsed.degree);
-        if (parsed.skills) setSkills(parsed.skills);
-        if (parsed.projects) setProjects(parsed.projects);
-        if (parsed.experiences) setExperiences(parsed.experiences);
-        if (parsed.certificates) setCertificates(parsed.certificates);
-        if (parsed.achievements) setAchievements(parsed.achievements);
-      }
-    } catch (e) {
-      console.warn('Could not read stored candidate profile data', e);
+    if (!currentUser) {
+      setIsProfileLoading(false);
+      return;
     }
-  }, []);
 
-  // Save changes helper
-  const persistProfile = (dataOverrides?: Partial<{
+    let isActive = true;
+    setIsProfileLoading(true);
+    setProfileError('');
+    api.getCandidateProfile()
+      .then(({ data }) => {
+        if (!isActive) return;
+        setFullName(data.fullName || currentUser.fullName);
+        setPhone(data.phone || '');
+        setLocation(data.location || '');
+        setTitle(data.title || '');
+        setBio(data.bio || '');
+        const education = data.education[0];
+        setCollege(education?.institution || '');
+        setDegree(education?.degree || '');
+        setEducationYear(education?.graduationYear || '');
+        setEducationCgpa(education?.cgpa || '');
+        setSkills(data.skills);
+        setProjects(data.projects);
+        setExperiences(data.experiences);
+        setCertificates(data.certifications);
+        setAchievements(data.achievements);
+        setPreferredJobRoles(data.preferredJobRoles);
+        setPreferredLocations(data.preferredLocations);
+        setExpectedSalary(data.expectedSalary?.toString() || '');
+        setCareerInterests(data.careerInterests || '');
+        setLinkedinUrl(data.linkedinUrl || '');
+        setGithubUrl(data.githubUrl || '');
+        setPortfolioUrl(data.portfolioUrl || '');
+      })
+      .catch((error: unknown) => {
+        if (isActive) {
+          setProfileError(axios.isAxiosError<{ error?: string; message?: string }>(error)
+            ? error.response?.data?.error || error.response?.data?.message || error.message
+            : error instanceof Error ? error.message : 'Could not load your profile.');
+        }
+      })
+      .finally(() => {
+        if (isActive) setIsProfileLoading(false);
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [currentUser?.id]);
+
+  const persistProfile = async (dataOverrides?: Partial<{
     fullName: string;
     phone: string;
     location: string;
@@ -131,26 +173,55 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
     experiences: ExperienceItem[];
     certificates: CertificateItem[];
     achievements: AchievementItem[];
-  }>) => {
+  }>): Promise<boolean> => {
+    const payload = {
+      fullName,
+      phone,
+      location,
+      college,
+      degree,
+      skills,
+      projects,
+      experiences,
+      certificates,
+      achievements,
+      ...dataOverrides
+    };
+    const education = payload.college || payload.degree
+      ? [{
+          degree: payload.degree,
+          institution: payload.college,
+          graduationYear: educationYear,
+          cgpa: educationCgpa
+        }]
+      : [];
+    const profileRequest: CandidateProfileUpdate = {
+      fullName: payload.fullName,
+      phone: payload.phone,
+      title,
+      location: payload.location,
+      bio,
+      education,
+      skills: payload.skills,
+      experiences: payload.experiences,
+      projects: payload.projects,
+      certifications: payload.certificates,
+      achievements: payload.achievements,
+      preferredJobRoles,
+      preferredLocations,
+      expectedSalary: expectedSalary ? Number(expectedSalary) : undefined,
+      careerInterests,
+      linkedinUrl,
+      githubUrl,
+      portfolioUrl
+    };
+
+    setProfileError('');
     try {
-      const payload = {
-        fullName,
-        phone,
-        location,
-        college,
-        degree,
-        skills,
-        projects,
-        experiences,
-        certificates,
-        achievements,
-        ...dataOverrides
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      const { data } = await api.updateCandidateProfile(profileRequest);
+      onProfileUpdated(data.fullName);
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3000);
-
-      // Trigger Profile Updated Security Alert email
       if (currentUser?.email) {
         const updatedSections: string[] = [];
         if (dataOverrides?.skills) updatedSections.push('Technical Skills');
@@ -161,21 +232,22 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
         if (!dataOverrides || Object.keys(dataOverrides).length === 0 || dataOverrides.fullName || dataOverrides.phone || dataOverrides.college) {
           updatedSections.push('Personal Details & Academic Credentials');
         }
-
         api.notifyProfileUpdated({
           email: currentUser.email,
           fullName: payload.fullName || currentUser.fullName,
           updatedFields: updatedSections
-        }).catch(err => console.warn('Profile update alert dispatch notice:', err));
+        }).catch((error: unknown) => console.error('Profile update email notification failed.', error));
       }
-    } catch (e) {
-      console.error('Failed to persist profile', e);
+      return true;
+    } catch (error: unknown) {
+      setProfileError(axios.isAxiosError<{ error?: string; message?: string }>(error)
+        ? error.response?.data?.error || error.response?.data?.message || error.message
+        : error instanceof Error ? error.message : 'Could not save your profile.');
+      return false;
     }
   };
 
-  const [profileError, setProfileError] = useState<string>('');
-
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setProfileError('');
     if (phone) {
@@ -190,8 +262,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
       setProfileError(nameCheck.error!);
       return;
     }
-    setIsEditing(false);
-    persistProfile();
+    if (await persistProfile()) setIsEditing(false);
   };
 
   // Skill Add / Remove
@@ -357,6 +428,16 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
           <span>Profile details saved successfully!</span>
         </div>
       )}
+      {profileError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+          {profileError}
+        </div>
+      )}
+      {isProfileLoading && (
+        <div role="status" className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading your profile...
+        </div>
+      )}
 
       {/* 1. PROFILE TAB */}
       {activeSubTab === 'profile' && (
@@ -381,6 +462,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
 
               <button
                 onClick={() => setIsEditing(!isEditing)}
+                disabled={isProfileLoading}
                 className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition-all flex items-center gap-1.5"
               >
                 <Edit3 className="w-3.5 h-3.5" />
@@ -391,11 +473,6 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
             {/* Basic Info Details Form / Grid */}
             {isEditing ? (
               <form onSubmit={handleSave} className="space-y-4">
-                {profileError && (
-                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
-                    {profileError}
-                  </div>
-                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
@@ -441,6 +518,95 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
                       onChange={(e) => setCollege(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500"
                     />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Degree</label>
+                    <input
+                      type="text"
+                      value={degree}
+                      onChange={(e) => setDegree(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Graduation year</label>
+                    <input
+                      type="text"
+                      value={educationYear}
+                      onChange={(e) => setEducationYear(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">GPA / Grade</label>
+                    <input
+                      type="text"
+                      value={educationCgpa}
+                      onChange={(e) => setEducationCgpa(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Professional headline</label>
+                    <input
+                      type="text"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Preferred job roles (comma separated)</label>
+                    <input
+                      type="text"
+                      value={preferredJobRoles.join(', ')}
+                      onChange={(e) => setPreferredJobRoles(e.target.value.split(',').map((item) => item.trim()).filter(Boolean))}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Preferred locations (comma separated)</label>
+                    <input
+                      type="text"
+                      value={preferredLocations.join(', ')}
+                      onChange={(e) => setPreferredLocations(e.target.value.split(',').map((item) => item.trim()).filter(Boolean))}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Expected annual salary</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={expectedSalary}
+                      onChange={(e) => setExpectedSalary(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Career interests and about</label>
+                    <textarea
+                      rows={3}
+                      value={careerInterests || bio}
+                      onChange={(e) => {
+                        setCareerInterests(e.target.value);
+                        setBio(e.target.value);
+                      }}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">LinkedIn URL</label>
+                    <input type="url" value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">GitHub URL</label>
+                    <input type="url" value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Portfolio URL</label>
+                    <input type="url" value={portfolioUrl} onChange={(e) => setPortfolioUrl(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500" />
                   </div>
                 </div>
                 <div className="flex justify-end gap-2 pt-2">

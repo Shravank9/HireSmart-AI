@@ -7,6 +7,12 @@ export interface User {
   firstName?: string;
   lastName?: string;
   phone?: string;
+  companyName?: string;
+  companyWebsite?: string;
+  institution?: string;
+  degree?: string;
+  graduationYear?: string;
+  cgpa?: string;
   role: UserRole;
   isVerified: boolean;
   status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
@@ -19,6 +25,82 @@ export interface EducationDetail {
   graduationYear: string;
   cgpa?: string;
 }
+
+export interface ExperienceDetail {
+  id: string;
+  role: string;
+  company: string;
+  duration: string;
+  location: string;
+  description: string;
+}
+
+export interface ProjectDetail {
+  id: string;
+  title: string;
+  tech: string;
+  description: string;
+  githubUrl?: string;
+  liveUrl?: string;
+}
+
+export interface CertificationDetail {
+  id: string;
+  name: string;
+  issuer: string;
+  issueDate: string;
+  credentialUrl?: string;
+}
+
+export interface AchievementDetail {
+  id: string;
+  title: string;
+  year: string;
+  description: string;
+}
+
+export interface CandidateProfile {
+  userId: number;
+  email: string;
+  fullName: string;
+  phone?: string;
+  title?: string;
+  location?: string;
+  bio?: string;
+  education: EducationDetail[];
+  skills: string[];
+  experiences: ExperienceDetail[];
+  projects: ProjectDetail[];
+  certifications: CertificationDetail[];
+  achievements: AchievementDetail[];
+  preferredJobRoles: string[];
+  preferredLocations: string[];
+  expectedSalary?: number;
+  careerInterests?: string;
+  linkedinUrl?: string;
+  githubUrl?: string;
+  portfolioUrl?: string;
+}
+
+export type CandidateProfileUpdate = Omit<CandidateProfile, 'userId' | 'email'>;
+
+export interface RecruiterProfile {
+  userId: number;
+  email: string;
+  fullName: string;
+  phone?: string;
+  designation?: string;
+  department?: string;
+  companyName: string;
+  companyEmail?: string;
+  companyWebsite?: string;
+  companyDescription?: string;
+  industry?: string;
+  companyLocation?: string;
+  companyLogoUrl?: string;
+}
+
+export type RecruiterProfileUpdate = Omit<RecruiterProfile, 'userId' | 'email'>;
 
 export interface Job {
   id: number;
@@ -33,7 +115,7 @@ export interface Job {
   currency: string;
   requiredSkills: string[];
   status: 'PENDING' | 'ACTIVE' | 'PAUSED' | 'CLOSED' | 'DRAFT' | 'REJECTED';
-  approvalStatus: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'; // Admin verification status
+  approvalStatus: 'PENDING' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'; // Admin verification status
   companyId: number;
   companyName: string;
   companyLogo?: string;
@@ -92,7 +174,7 @@ export interface Application {
 
 export interface InterviewQuestion {
   question: string;
-  category: 'TECHNICAL' | 'CODING' | 'HR' | 'SCENARIO';
+  category: 'TECHNICAL' | 'CODING' | 'HR' | 'SCENARIO' | 'BEHAVIORAL';
   difficulty: 'EASY' | 'MEDIUM' | 'HARD';
   sampleAnswer?: string;
 }
@@ -115,5 +197,16 @@ export interface Company {
   industry: string;
   location: string;
   logoUrl?: string;
+  activeJobsCount?: number;
   approvalStatus?: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+}
+
+export interface InAppNotification {
+  id: number;
+  type: string;
+  title: string;
+  message: string;
+  targetPath?: string | null;
+  read: boolean;
+  createdAt: string;
 }

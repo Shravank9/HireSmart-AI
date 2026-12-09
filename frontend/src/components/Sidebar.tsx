@@ -30,6 +30,7 @@ interface SidebarProps {
   onOpenUpload: () => void;
   onOpenCreateJob: () => void;
   onOpenImprovementModal: () => void;
+  unreadNotificationCount?: number;
   isOpenMobile?: boolean;
   onCloseMobile?: () => void;
 }
@@ -41,6 +42,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onLogout,
   onOpenUpload,
   onOpenCreateJob,
+  unreadNotificationCount = 0,
   isOpenMobile = false,
   onCloseMobile
 }) => {
@@ -165,7 +167,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <Bell className="w-4 h-4 shrink-0" />
-                  <span>Notifications</span>
+                  <span className="flex-1 text-left">Notifications</span>
+                  {unreadNotificationCount > 0 && (
+                    <span className="min-w-5 h-5 px-1 rounded-full bg-blue-500 text-white text-[10px] leading-5 text-center">
+                      {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                    </span>
+                  )}
                 </button>
 
                 <button
@@ -253,7 +260,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <Bell className="w-4 h-4 shrink-0" />
-                  <span>Notifications</span>
+                  <span className="flex-1 text-left">Notifications</span>
+                  {unreadNotificationCount > 0 && (
+                    <span className="min-w-5 h-5 px-1 rounded-full bg-blue-500 text-white text-[10px] leading-5 text-center">
+                      {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                    </span>
+                  )}
                 </button>
 
                 <button
@@ -322,7 +334,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <Bell className="w-4 h-4 shrink-0" />
-                  <span>Notifications</span>
+                  <span className="flex-1 text-left">Notifications</span>
+                  {unreadNotificationCount > 0 && (
+                    <span className="min-w-5 h-5 px-1 rounded-full bg-blue-500 text-white text-[10px] leading-5 text-center">
+                      {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                    </span>
+                  )}
                 </button>
 
                 <button

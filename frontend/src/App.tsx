@@ -8,7 +8,7 @@ import {
   ResumeAnalysis,
   Company
 } from './types';
-import { api } from './services/api';
+import { api, NOTIFICATIONS_CHANGED_EVENT } from './services/api';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { CandidateDashboard } from './components/Candidate/CandidateDashboard';
@@ -24,6 +24,7 @@ import { AdminDashboard } from './components/Admin/AdminDashboard';
 import { LandingPage } from './components/Landing/LandingPage';
 import { NotificationsView } from './components/Candidate/NotificationsView';
 import { ProfileSettingsView } from './components/Candidate/ProfileSettingsView';
+import { RecruiterProfileSettingsView } from './components/Recruiter/RecruiterProfileSettingsView';
 import { COUNTRY_CODES } from './utils/countryCodes';
 import {
   INDIAN_STATES,
@@ -71,7 +72,34 @@ export function App() {
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [activeTab, setActiveTabState] = useState<string>(getInitialTab);
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const [isRegisterMode, setIsRegisterMode] = useState<boolean>(() => window.location.pathname.toLowerCase() === '/register');
+
+  useEffect(() => {
+    if (!currentUser) {
+      setUnreadNotificationCount(0);
+      return;
+    }
+
+    let isActive = true;
+    const refreshUnreadCount = async () => {
+      try {
+        const response = await api.getUnreadNotificationCount();
+        if (isActive) setUnreadNotificationCount(response.data.count);
+      } catch (error: unknown) {
+        if (isActive) console.error('Could not refresh notification count.', error);
+      }
+    };
+
+    void refreshUnreadCount();
+    window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, refreshUnreadCount);
+    const intervalId = window.setInterval(refreshUnreadCount, 60_000);
+    return () => {
+      isActive = false;
+      window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, refreshUnreadCount);
+      window.clearInterval(intervalId);
+    };
+  }, [currentUser?.id]);
 
   const setActiveTab = (tab: string) => {
     setActiveTabState(tab);
@@ -185,8 +213,8 @@ export function App() {
   const [interviewApplication, setInterviewApplication] = useState<Application | null>(null);
 
   // Toast
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' } | null>(null);
-  const showToast = (message: string, type: 'success' | 'info' = 'success') => {
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
+  const showToast = (message: string, type: 'success' | 'info' | 'error' = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4000);
   };
@@ -806,7 +834,7 @@ export function App() {
       role: 'CANDIDATE',
       institution: finalInstitution,
       degree: finalDegree,
-      graduationYear,
+      graduationYear: Number(graduationYear),
       cgpa
     };
 
@@ -816,7 +844,7 @@ export function App() {
         role: 'CANDIDATE',
         college: finalInstitution,
         degree: finalDegree,
-        graduationYear,
+        graduationYear: Number(graduationYear),
         cgpa
       });
       if (!roleResponse.data?.token) {
@@ -918,6 +946,19 @@ export function App() {
 
     showToast(`Welcome, ${user.fullName}!`);
     loadApplicationsAndResumes(user);
+  };
+
+  const updateCurrentUserName = (fullName: string) => {
+    setCurrentUser((user) => {
+      if (!user) return user;
+      const updatedUser = { ...user, fullName };
+      try {
+        localStorage.setItem('hiresmart_user', JSON.stringify(updatedUser));
+      } catch (error: unknown) {
+        console.error('Could not update cached user profile.', error);
+      }
+      return updatedUser;
+    });
   };
 
   const handleLogout = () => {
@@ -1059,6 +1100,7 @@ export function App() {
           onOpenUpload={() => setIsUploadModalOpen(true)}
           onOpenCreateJob={() => setIsCreateJobModalOpen(true)}
           onOpenImprovementModal={() => setIsImprovementModalOpen(true)}
+          unreadNotificationCount={unreadNotificationCount}
           isOpenMobile={isMobileMenuOpen}
           onCloseMobile={() => setIsMobileMenuOpen(false)}
         />
@@ -1203,12 +1245,25 @@ export function App() {
 
             {/* Screen 11: Notifications View */}
             {activeTab === 'notifications' && (
-              <NotificationsView currentUser={currentUser} />
+              <NotificationsView currentUser={currentUser} onNavigate={setActiveTab} />
             )}
 
             {/* Screen 12: Profile & Settings View */}
-            {activeTab === 'profile' && (
-              <ProfileSettingsView currentUser={currentUser} />
+            {activeTab === 'profile' && currentUser.role === 'CANDIDATE' && (
+              <ProfileSettingsView currentUser={currentUser} onProfileUpdated={updateCurrentUserName} />
+            )}
+            {activeTab === 'profile' && currentUser.role === 'RECRUITER' && (
+              <RecruiterProfileSettingsView currentUser={currentUser} onProfileUpdated={updateCurrentUserName} />
+            )}
+            {activeTab === 'profile' && currentUser.role === 'ADMIN' && (
+              <section className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+                <h2 className="text-xl font-bold text-slate-900">Administrator account</h2>
+                <p className="mt-2 text-sm text-slate-600">{currentUser.fullName} · {currentUser.email}</p>
+                <p className="mt-3 text-sm text-slate-500">Account and platform management are available in the admin dashboard.</p>
+                <button type="button" onClick={() => setActiveTab('admin-dashboard')} className="mt-5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700">
+                  Open admin dashboard
+                </button>
+              </section>
             )}
 
             {/* Candidate Pipeline View */}
@@ -1315,8 +1370,12 @@ export function App() {
         />
 
         {toast && (
-          <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white font-semibold text-xs shadow-xl animate-slide-up border border-slate-700">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-400" />
+          <div className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl text-white font-semibold text-xs shadow-xl animate-slide-up border ${
+            toast.type === 'error' ? 'bg-red-700 border-red-500' : 'bg-slate-900 border-slate-700'
+          }`}>
+            {toast.type === 'error'
+              ? <AlertCircle className="w-4 h-4 shrink-0 text-white" />
+              : <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-400" />}
             <span>{toast.message}</span>
           </div>
         )}

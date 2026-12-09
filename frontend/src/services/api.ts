@@ -1,7 +1,20 @@
 import axios from 'axios';
-import { Job, Application, Resume, ResumeAnalysis, InterviewQuestion, InterviewEvaluation } from '../types';
+import {
+  Job,
+  Application,
+  Resume,
+  ResumeAnalysis,
+  InterviewQuestion,
+  InterviewEvaluation,
+  InAppNotification,
+  CandidateProfile,
+  CandidateProfileUpdate,
+  RecruiterProfile,
+  RecruiterProfileUpdate
+} from '../types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
+export const NOTIFICATIONS_CHANGED_EVENT = 'hiresmart_notifications_changed';
 
 export const apiClient = axios.create({
   baseURL: API_BASE,
@@ -138,6 +151,8 @@ export const api = {
 
   // Recruiter & Admin Dashboards
   getRecruiterDashboard: () => apiClient.get('/recruiter/dashboard'),
+  getRecruiterProfile: () => apiClient.get<RecruiterProfile>('/recruiter/profile'),
+  updateRecruiterProfile: (data: RecruiterProfileUpdate) => apiClient.put<RecruiterProfile>('/recruiter/profile', data),
   getRecruiterCandidates: () => apiClient.get<Application[]>('/recruiter/candidates'),
   scheduleInterview: (data: any) => apiClient.post('/recruiter/interviews', data),
   getAdminDashboard: () => apiClient.get('/admin/dashboard'),
@@ -147,5 +162,13 @@ export const api = {
   getAdminAllJobs: () => apiClient.get<Job[]>('/admin/jobs/all'),
   updateUserStatus: (id: number, status: string) => apiClient.put(`/admin/users/${id}/status`, { status }),
   approveJob: (id: number) => apiClient.put(`/admin/jobs/${id}/approve`),
-  rejectJob: (id: number, reason?: string) => apiClient.put(`/admin/jobs/${id}/reject`, { reason })
+  rejectJob: (id: number, reason?: string) => apiClient.put(`/admin/jobs/${id}/reject`, { reason }),
+
+  getCandidateProfile: () => apiClient.get<CandidateProfile>('/candidate/profile'),
+  updateCandidateProfile: (data: CandidateProfileUpdate) => apiClient.put<CandidateProfile>('/candidate/profile', data),
+  getNotifications: (page = 0, size = 50) =>
+    apiClient.get<InAppNotification[]>('/notifications', { params: { page, size } }),
+  getUnreadNotificationCount: () => apiClient.get<{ count: number }>('/notifications/unread-count'),
+  markNotificationRead: (id: number) => apiClient.put<void>(`/notifications/${id}/read`),
+  markAllNotificationsRead: () => apiClient.put<{ updatedCount: number }>('/notifications/read-all')
 };

@@ -51,6 +51,10 @@ cp ../env.example .env.local   # fill in secrets
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=prod
 ```
 
+The `dev` profile uses an isolated in-memory H2 database. Production database
+settings are read only from environment variables and are never substituted
+when running locally.
+
 Backend starts on `http://localhost:8080`
 
 ### Frontend
@@ -112,6 +116,10 @@ SPRING_PROFILES_ACTIVE=prod
 DB_URL=jdbc:mysql://gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/hiresmart_db?sslMode=REQUIRED&serverTimezone=UTC
 DB_USERNAME=<your_tidb_username>
 DB_PASSWORD=<your_tidb_password>
+
+# Existing database schema
+# Back up the database before the first deployment of a new migration.
+# Flyway baselines the existing schema at version 1 and applies later migrations.
 
 # JWT (generate with: openssl rand -base64 32)
 JWT_SECRET=<strong_base64_256_bit_secret>
