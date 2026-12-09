@@ -119,9 +119,8 @@ DB_URL=jdbc:mysql://gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/hiresma
 DB_USERNAME=<your_tidb_username>
 DB_PASSWORD=<your_tidb_password>
 
-# Existing database schema
-# Back up the database before the first deployment of a new migration.
-# Flyway baselines the existing schema at version 1 and applies later migrations.
+# Back up the existing database before deploying schema changes.
+# The production profile applies additive entity changes with Hibernate.
 
 # JWT (generate with: openssl rand -base64 32)
 JWT_SECRET=<strong_base64_256_bit_secret>
