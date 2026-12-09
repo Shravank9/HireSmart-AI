@@ -18,7 +18,8 @@ import {
   Award,
   Layers,
   ChevronRight,
-  X
+  X,
+  MessageSquare
 } from 'lucide-react';
 import { User } from '../types';
 
@@ -355,6 +356,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
               </>
             )}
+
+            <button
+              onClick={() => handleTabClick('community')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                activeTab === 'community'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
+              }`}
+            >
+              <MessageSquare className="w-4 h-4 shrink-0" />
+              <span>Community</span>
+            </button>
           </nav>
         </div>
       </div>

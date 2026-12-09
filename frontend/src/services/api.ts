@@ -10,7 +10,10 @@ import {
   CandidateProfile,
   CandidateProfileUpdate,
   RecruiterProfile,
-  RecruiterProfileUpdate
+  RecruiterProfileUpdate,
+  CommunityPost,
+  CommunityComment,
+  CommunityReport
 } from '../types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
@@ -170,5 +173,25 @@ export const api = {
     apiClient.get<InAppNotification[]>('/notifications', { params: { page, size } }),
   getUnreadNotificationCount: () => apiClient.get<{ count: number }>('/notifications/unread-count'),
   markNotificationRead: (id: number) => apiClient.put<void>(`/notifications/${id}/read`),
-  markAllNotificationsRead: () => apiClient.put<{ updatedCount: number }>('/notifications/read-all')
+  markAllNotificationsRead: () => apiClient.put<{ updatedCount: number }>('/notifications/read-all'),
+
+  // Community
+  getCommunityPosts: (page = 0, size = 20) =>
+    apiClient.get<CommunityPost[]>('/community/posts', { params: { page, size } }),
+  createCommunityPost: (content: string, category: CommunityPost['category']) =>
+    apiClient.post<CommunityPost>('/community/posts', { content, category }),
+  updateCommunityPost: (id: number, content: string, category: CommunityPost['category']) =>
+    apiClient.put<CommunityPost>(`/community/posts/${id}`, { content, category }),
+  removeCommunityPost: (id: number) => apiClient.delete<void>(`/community/posts/${id}`),
+  toggleCommunityLike: (id: number) => apiClient.post<CommunityPost>(`/community/posts/${id}/like`),
+  getCommunityComments: (id: number) =>
+    apiClient.get<CommunityComment[]>(`/community/posts/${id}/comments`),
+  addCommunityComment: (id: number, content: string) =>
+    apiClient.post<CommunityComment>(`/community/posts/${id}/comments`, { content }),
+  reportCommunityPost: (id: number, reason: string, details?: string) =>
+    apiClient.post<void>(`/community/posts/${id}/reports`, { reason, details }),
+  getCommunityReports: (page = 0, size = 20) =>
+    apiClient.get<CommunityReport[]>('/community/admin/reports', { params: { page, size } }),
+  moderateCommunityReport: (id: number, action: 'REMOVE_POST' | 'DISMISS', moderatorNote?: string) =>
+    apiClient.put<void>(`/community/admin/reports/${id}`, { action, moderatorNote })
 };

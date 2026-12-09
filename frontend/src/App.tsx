@@ -23,6 +23,7 @@ import { CreateJobModal } from './components/Recruiter/CreateJobModal';
 import { AdminDashboard } from './components/Admin/AdminDashboard';
 import { LandingPage } from './components/Landing/LandingPage';
 import { NotificationsView } from './components/Candidate/NotificationsView';
+import { CommunityView } from './components/CommunityView';
 import { ProfileSettingsView } from './components/Candidate/ProfileSettingsView';
 import { RecruiterProfileSettingsView } from './components/Recruiter/RecruiterProfileSettingsView';
 import { COUNTRY_CODES } from './utils/countryCodes';
@@ -66,6 +67,7 @@ export function App() {
   const getInitialTab = (): string => {
     const p = window.location.pathname.toLowerCase();
     if (p === '/jobs' || p === '/explore') return 'jobs';
+    if (p === '/community') return 'community';
     if (p === '/login' || p === '/register' || p === '/auth' || p === '/logout') return 'auth';
     return 'home';
   };
@@ -122,6 +124,8 @@ export function App() {
       const p = window.location.pathname.toLowerCase();
       if (p === '/jobs' || p === '/explore') {
         setActiveTabState('jobs');
+      } else if (p === '/community') {
+        setActiveTabState('community');
       } else if (p === '/login') {
         setIsRegisterMode(false);
         setActiveTabState('auth');
@@ -1246,6 +1250,10 @@ export function App() {
             {/* Screen 11: Notifications View */}
             {activeTab === 'notifications' && (
               <NotificationsView currentUser={currentUser} onNavigate={setActiveTab} />
+            )}
+
+            {activeTab === 'community' && (
+              <CommunityView currentUser={currentUser} />
             )}
 
             {/* Screen 12: Profile & Settings View */}

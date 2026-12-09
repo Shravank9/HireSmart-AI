@@ -210,3 +210,39 @@ export interface InAppNotification {
   read: boolean;
   createdAt: string;
 }
+
+export interface CommunityPost {
+  id: number;
+  content: string;
+  category: 'DISCUSSION' | 'CAREER_ADVICE' | 'INTERVIEW_TIPS' | 'JOB_SEARCH';
+  status: string;
+  authorId: number;
+  authorName: string;
+  authorRole: UserRole;
+  createdAt: string;
+  likeCount: number;
+  commentCount: number;
+  likedByMe: boolean;
+}
+
+export interface CommunityComment {
+  id: number;
+  postId: number;
+  authorId: number;
+  authorName: string;
+  authorRole: UserRole;
+  content: string;
+  createdAt: string;
+}
+
+export interface CommunityReport {
+  id: number;
+  postId: number;
+  postContent: string;
+  postStatus: string;
+  reporterId: number;
+  reporterName: string;
+  reason: string;
+  details?: string | null;
+  createdAt: string;
+}

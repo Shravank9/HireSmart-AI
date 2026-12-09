@@ -21,6 +21,7 @@ The platform automates the modern recruitment lifecycle using explainable Genera
   $$\text{Match Score} = (40\% \times \text{Skills}) + (25\% \times \text{Experience}) + (20\% \times \text{Projects}) + (15\% \times \text{Education})$$
 - **AI Resume Analyzer & ATS Improvement Assistant**: Extracts competencies, pinpoints gaps, and offers side-by-side STAR methodology rewrites.
 - **AI Mock Video Interview Studio**: Browser webcam/microphone recording with speech-to-text transcripts and comprehensive AI scoring reports.
+- **Career Community**: Authenticated candidate and recruiter discussions with comments, likes, user reports, and administrator moderation.
 
 ---
 
@@ -44,7 +45,7 @@ flowchart TD
 
     subgraph Storage ["Cloud & Database Tier"]
         R2["Cloudflare R2 (PDF Storage - 10GB Free)"]
-        MySQL[("MySQL 8.0 Relational DB (15 Tables)")]
+        MySQL[("MySQL 8.0 Relational DB (19 Tables)")]
     end
 
     Client -->|JWT Bearer REST| Sec
@@ -58,7 +59,7 @@ flowchart TD
 
 ---
 
-## 🗄️ Database Design (15 Relational Tables)
+## 🗄️ Database Design (19 Relational Tables)
 
 HireSmart AI is backed by 15 normalized tables with foreign keys and multi-tenant isolation:
 
@@ -77,6 +78,10 @@ HireSmart AI is backed by 15 normalized tables with foreign keys and multi-tenan
 13. `interview_reports`: AI evaluation scores (Technical, Clarity, Relevance, Overall).
 14. `application_status_history`: Audit trail of applicant stage changes.
 15. `audit_logs`: Enterprise security activity logging.
+16. `community_posts`: User-authored career and job-search discussions.
+17. `community_comments`: Comments on published community posts.
+18. `community_post_likes`: Unique user likes for community posts.
+19. `community_post_reports`: User reports and their admin moderation state.
 
 *Complete DDL schema: [`database/schema.sql`](file:///c:/Users/shrav/OneDrive/Desktop/ai%20recruitment/database/schema.sql)*  
 *Seed data: [`database/seed.sql`](file:///c:/Users/shrav/OneDrive/Desktop/ai%20recruitment/database/seed.sql)*  

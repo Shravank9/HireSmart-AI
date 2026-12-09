@@ -11,6 +11,10 @@ USE hiresmart_db;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS community_post_reports;
+DROP TABLE IF EXISTS community_post_likes;
+DROP TABLE IF EXISTS community_comments;
+DROP TABLE IF EXISTS community_posts;
 DROP TABLE IF EXISTS application_status_history;
 DROP TABLE IF EXISTS interview_reports;
 DROP TABLE IF EXISTS interview_answers;
@@ -323,4 +327,66 @@ CREATE TABLE audit_logs (
     CONSTRAINT fk_audit_company FOREIGN KEY (company_id) REFERENCES companies (id) ON DELETE SET NULL,
     INDEX idx_audit_timestamp (timestamp),
     INDEX idx_audit_company (company_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 16. COMMUNITY_POSTS TABLE (Career Discussions and Shared Advice)
+-- -----------------------------------------------------------------------------
+CREATE TABLE community_posts (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    author_id BIGINT NOT NULL,
+    content TEXT NOT NULL,
+    category VARCHAR(40) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_community_post_author FOREIGN KEY (author_id) REFERENCES users (id) ON DELETE CASCADE,
+    INDEX idx_community_posts_status_created (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 17. COMMUNITY_COMMENTS TABLE (Post Discussions)
+-- -----------------------------------------------------------------------------
+CREATE TABLE community_comments (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    post_id BIGINT NOT NULL,
+    author_id BIGINT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_community_comment_post FOREIGN KEY (post_id) REFERENCES community_posts (id) ON DELETE CASCADE,
+    CONSTRAINT fk_community_comment_author FOREIGN KEY (author_id) REFERENCES users (id) ON DELETE CASCADE,
+    INDEX idx_community_comments_post_created (post_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 18. COMMUNITY_POST_LIKES TABLE (One Like per User and Post)
+-- -----------------------------------------------------------------------------
+CREATE TABLE community_post_likes (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    post_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_community_like_post FOREIGN KEY (post_id) REFERENCES community_posts (id) ON DELETE CASCADE,
+    CONSTRAINT fk_community_like_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT uk_community_like_post_user UNIQUE (post_id, user_id),
+    INDEX idx_community_likes_post (post_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 19. COMMUNITY_POST_REPORTS TABLE (Admin Moderation Queue)
+-- -----------------------------------------------------------------------------
+CREATE TABLE community_post_reports (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    post_id BIGINT NOT NULL,
+    reporter_id BIGINT NOT NULL,
+    reason VARCHAR(40) NOT NULL,
+    details VARCHAR(1000),
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    moderator_note VARCHAR(1000),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP NULL,
+    CONSTRAINT fk_community_report_post FOREIGN KEY (post_id) REFERENCES community_posts (id) ON DELETE CASCADE,
+    CONSTRAINT fk_community_reporter FOREIGN KEY (reporter_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT uk_community_report_post_user UNIQUE (post_id, reporter_id),
+    INDEX idx_community_reports_status_created (status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
