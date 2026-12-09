@@ -165,7 +165,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setIsOtpStep(true);
         setSuccessMsg('Registration successful! Check your email for the 6-digit OTP code.');
       } catch (err: any) {
-        setErrorMsg(err.response?.data?.error || err.response?.data?.message || 'Registration failed. Please try again.');
+        setErrorMsg(err.response?.data?.message || err.response?.data?.error || 'Registration failed. Please try again.');
       }
     } else {
       // ---- LOGIN ----
@@ -250,7 +250,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       await api.resendOtp(pendingEmail || email, 'REGISTRATION');
       setSuccessMsg('New OTP code sent to your email!');
     } catch (err: any) {
-      setOtpError(err.response?.data?.error || 'Failed to resend OTP.');
+      setOtpError(err.response?.data?.message || err.response?.data?.error || 'Failed to resend OTP.');
     }
     setIsLoading(false);
   };

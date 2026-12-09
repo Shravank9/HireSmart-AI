@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   User,
   UserRole,
@@ -181,6 +181,7 @@ export function App() {
   const [authSuccess, setAuthSuccess] = useState('');
 
   const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+  const googleInitializedRef = useRef(false);
 
   // App Data (Initialized with standard active opportunities & persistent storage)
   const [jobs, setJobs] = useState<Job[]>(DEMO_JOBS);
@@ -414,15 +415,18 @@ export function App() {
 
   // Initialize Google Sign-In with official Google Identity Services
   useEffect(() => {
-    if ((activeTab !== 'auth' && activeTab !== 'home') || isSelectingRole || isOtpStep) return;
+    if (!GOOGLE_CLIENT_ID || (activeTab !== 'auth' && activeTab !== 'home') || isSelectingRole || isOtpStep) return;
 
     const initGoogle = () => {
       const g = (window as any).google;
       if (g?.accounts?.id) {
-        g.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: handleGoogleAuthResponse
-        });
+        if (!googleInitializedRef.current) {
+          g.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: handleGoogleAuthResponse
+          });
+          googleInitializedRef.current = true;
+        }
 
         const container = document.getElementById('google-signin-btn-container');
         if (container) {
@@ -430,7 +434,7 @@ export function App() {
           g.accounts.id.renderButton(container, {
             theme: 'outline',
             size: 'large',
-            width: '100%',
+            width: 320,
             text: isRegisterMode ? 'signup_with' : 'signin_with',
             shape: 'rectangular',
             logo_alignment: 'left'
@@ -476,6 +480,7 @@ export function App() {
     // 2. Authenticate with backend to obtain a real JWT token
     let backendUser: User | null = null;
     let backendToken: string | null = null;
+    let backendAuthError = '';
     try {
       const res = await api.loginWithGoogle(response.credential, savedRoleStr || undefined);
       const data = res.data;
@@ -492,7 +497,8 @@ export function App() {
         };
       }
     } catch (err: any) {
-      console.warn("Backend Google auth call notice:", err);
+      backendAuthError = err?.response?.data?.message || err?.response?.data?.error || err?.message || '';
+      console.warn("Backend Google auth call failed.", err);
     }
 
     const effectiveUser: User = backendUser || {
@@ -506,7 +512,7 @@ export function App() {
     };
 
     if (!backendToken) {
-      showToast('Could not connect to backend authentication server. Please try again.', 'error');
+      setAuthError(backendAuthError || 'Google sign-in could not be completed. Please try again.');
       setAuthLoading(false);
       return;
     }
@@ -568,7 +574,8 @@ export function App() {
       setLogin2faCode('');
       setAuthSuccess(`Login verification code sent to ${email}. Check your email inbox & spam folder.`);
     } catch (err: any) {
-      setAuthError(err?.response?.data?.error || 'Could not send email verification code.');
+      setAuthError(err?.response?.data?.message || err?.response?.data?.error ||
+        err?.message || 'Could not send email verification code.');
     } finally {
       setAuthLoading(false);
     }
@@ -642,7 +649,8 @@ export function App() {
         setOtpCode('');
         setAuthSuccess(`A verification code was sent to ${payload.email}. Check your inbox and spam folder.`);
       } catch (err: any) {
-        const msg = err?.response?.data?.error || err?.message || 'Could not register or send the verification code.';
+        const msg = err?.response?.data?.message || err?.response?.data?.error ||
+          err?.message || 'Could not register or send the verification code.';
         setAuthError(msg);
       } finally {
         setAuthLoading(false);
@@ -858,7 +866,8 @@ export function App() {
       await api.resendOtp({ email: targetEmail, purpose: 'REGISTRATION' });
       setAuthSuccess(`A fresh verification code was sent to ${targetEmail}. Check your inbox and spam folder.`);
     } catch (err: any) {
-      setAuthError(err?.response?.data?.error || 'Could not resend verification code. Please try again.');
+      setAuthError(err?.response?.data?.message || err?.response?.data?.error ||
+        err?.message || 'Could not resend verification code. Please try again.');
     } finally {
       setAuthLoading(false);
     }
@@ -1940,17 +1949,22 @@ export function App() {
 
                     </form>
 
-                    {/* Google 1-Click Sign In (Official Google Identity Services) */}
-                    <div className="mt-5 pt-4 border-t border-slate-200">
-                      <div className="relative flex py-2 items-center justify-center">
-                        <div className="flex-grow border-t border-slate-200"></div>
-                        <span className="flex-shrink mx-3 text-slate-400 text-xs font-semibold uppercase tracking-wider">
-                          {isRegisterMode ? 'or register with' : 'or continue with'}
-                        </span>
-                        <div className="flex-grow border-t border-slate-200"></div>
+                    {GOOGLE_CLIENT_ID ? (
+                      <div className="mt-5 pt-4 border-t border-slate-200">
+                        <div className="relative flex py-2 items-center justify-center">
+                          <div className="flex-grow border-t border-slate-200"></div>
+                          <span className="flex-shrink mx-3 text-slate-400 text-xs font-semibold uppercase tracking-wider">
+                            {isRegisterMode ? 'or register with' : 'or continue with'}
+                          </span>
+                          <div className="flex-grow border-t border-slate-200"></div>
+                        </div>
+                        <div id="google-signin-btn-container" className="flex justify-center w-full min-h-[44px] mt-2"></div>
                       </div>
-                      <div id="google-signin-btn-container" className="flex justify-center w-full min-h-[44px] mt-2"></div>
-                    </div>
+                    ) : (
+                      <p role="status" className="mt-5 border-t border-slate-200 pt-4 text-center text-xs text-slate-500">
+                        Google sign-in is currently unavailable. Please use email or try again later.
+                      </p>
+                    )}
 
                     {/* Mode Switch Link (Blueprint Screen 2 & 3) */}
                     <div className="text-center mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500">

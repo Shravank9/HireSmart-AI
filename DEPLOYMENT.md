@@ -124,12 +124,12 @@ DB_PASSWORD=<your_tidb_password>
 # JWT (generate with: openssl rand -base64 32)
 JWT_SECRET=<strong_base64_256_bit_secret>
 
-# Brevo email
+# Brevo email (required for registration verification and OTP delivery)
 BREVO_API_KEY=<your_brevo_api_key>
 BREVO_SENDER_EMAIL=<verified_sender_email>
 BREVO_SENDER_NAME=HireSmart AI
 
-# Google Identity Services
+# Google Identity Services (Google OAuth Web client ID)
 GOOGLE_CLIENT_ID=<your_google_oauth_client_id>
 
 # Production frontend origin
@@ -145,6 +145,8 @@ R2_BUCKET_NAME=hiresmart-resumes
 # AI (optional)
 GEMINI_API_KEY=<your_gemini_key>
 ```
+
+For the frontend, set `VITE_GOOGLE_CLIENT_ID` to the same Google OAuth Web client ID in **Vercel → Project → Settings → Environment Variables**, then redeploy the frontend.
 
 ### Deploy Backend from Local
 
