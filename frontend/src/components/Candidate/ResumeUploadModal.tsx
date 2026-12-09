@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { X, Upload, FileText, CheckCircle2, Sparkles, Cloud, Database } from 'lucide-react';
+import axios from 'axios';
+import { X, Upload, FileText, Sparkles } from 'lucide-react';
 import { Resume, ResumeAnalysis } from '../../types';
 import { api } from '../../services/api';
 
@@ -14,131 +15,57 @@ export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
   onClose,
   onUploadSuccess
 }) => {
-  if (!isOpen) return null;
-
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStep, setUploadStep] = useState<string>('');
+  const [errorMessage, setErrorMessage] = useState('');
+
+  if (!isOpen) return null;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setFile(e.target.files[0]);
+      setErrorMessage('');
     }
   };
 
   const handleUpload = async () => {
     if (!file) return;
     setIsUploading(true);
+    setErrorMessage('');
 
     try {
-      setUploadStep('Verifying file format and generating secure document preview...');
-      
-      // 1. Convert file to base64 Data URL so it can be viewed by recruiter in any browser session/tab
-      const fileDataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = () => reject(new Error('Failed to read resume file'));
-        reader.readAsDataURL(file);
-      });
-
-      const resumeId = Date.now();
-      try {
-        localStorage.setItem(`hiresmart_resume_file_${resumeId}`, fileDataUrl);
-        localStorage.setItem('hiresmart_latest_resume_url', fileDataUrl);
-        localStorage.setItem('hiresmart_latest_resume_name', file.name);
-      } catch (storageErr) {
-        console.warn("Could not save full base64 file to localStorage:", storageErr);
+      if (!localStorage.getItem('hiresmart_jwt')) {
+        throw new Error('Sign in as a candidate before uploading a resume.');
       }
 
-      setUploadStep('Extracting plain text via Apache PDFBox parser...');
-      let finalStorageUrl = fileDataUrl;
-      let aiAnalysisResult: ResumeAnalysis | null = null;
-
-      // 2. Upload to Spring Boot backend API if candidate is authenticated
-      if (localStorage.getItem('hiresmart_jwt')) {
-        setUploadStep('Syncing resume with backend and Cloudflare R2...');
-        try {
-          const uploadRes = await api.uploadResume(file);
-          if (uploadRes.data) {
-            if (uploadRes.data.storageUrl) {
-              finalStorageUrl = uploadRes.data.storageUrl;
-            }
-            if (uploadRes.data.analysis) {
-              const a = uploadRes.data.analysis;
-              aiAnalysisResult = {
-                candidateName: a.candidateName || file.name.replace(/\.[^/.]+$/, ""),
-                contactInfo: a.contactInfo || 'candidate@hiresmart.ai',
-                summary: a.summary || 'Accomplished software engineer with comprehensive expertise.',
-                technicalSkills: a.technicalSkills || ['Java', 'Spring Boot', 'React.js', 'MySQL'],
-                softSkills: a.softSkills || ['System Design', 'Agile Collaboration', 'Problem Solving'],
-                educationSummary: a.educationSummary || 'Degree in Computer Science / Engineering',
-                experienceSummary: a.experienceSummary || 'Demonstrated industry experience building scalable software.',
-                strengths: a.strengths || ['Strong backend & frontend capability'],
-                gapsMissingInfo: a.gapsMissingInfo || ['Include metrics and performance benchmarks'],
-                suggestedImprovements: a.suggestedImprovements || ['Highlight cloud architecture experience'],
-                potentialJobRoles: a.potentialJobRoles || ['Senior Software Engineer', 'Full Stack Developer']
-              };
-            }
-          }
-        } catch (apiErr) {
-          console.warn("Backend upload skipped or failed, using local storage fallback:", apiErr);
-        }
+      setUploadStep('Uploading securely and analyzing your resume...');
+      const { data } = await api.uploadResume(file);
+      if (!data.resume?.id || !data.analysis) {
+        throw new Error('The server response did not include the saved resume and its analysis.');
       }
 
-      setUploadStep('Running AI Resume Analyzer (extracting skills, education, strengths)...');
-      await new Promise(r => setTimeout(r, 400));
-
-      // Construct verified resume record
-      const verifiedResume: Resume = {
-        id: resumeId,
-        candidateId: 1,
-        originalFilename: file.name,
-        storageKey: `resumes/cand_1_${resumeId}_${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`,
-        storageUrl: finalStorageUrl,
-        fileSize: file.size,
-        contentType: file.type || 'application/pdf',
-        extractedText: `Candidate Resume parsed for: ${file.name}\nSkills: Java, Spring Boot, Spring Security, MySQL, React.js, Tailwind CSS, Docker, REST APIs.\nExperience: Software Engineer building full-stack applications.`,
-        uploadTimestamp: new Date().toISOString()
+      const analysis: ResumeAnalysis = {
+        candidateName: data.analysis.candidateName ?? '',
+        contactInfo: data.analysis.contactInfo ?? '',
+        summary: data.analysis.summary ?? '',
+        technicalSkills: data.analysis.technicalSkills ?? [],
+        softSkills: data.analysis.softSkills ?? [],
+        educationSummary: data.analysis.educationSummary ?? '',
+        experienceSummary: data.analysis.experienceSummary ?? '',
+        strengths: data.analysis.strengths ?? [],
+        gapsMissingInfo: data.analysis.gapsMissingInfo ?? [],
+        suggestedImprovements: data.analysis.suggestedImprovements ?? [],
+        potentialJobRoles: data.analysis.potentialJobRoles ?? []
       };
 
-      // Save to localStorage resumes array
-      try {
-        const savedResumes = JSON.parse(localStorage.getItem('hiresmart_resumes') || '[]');
-        localStorage.setItem('hiresmart_resumes', JSON.stringify([verifiedResume, ...savedResumes.filter((r: any) => r.originalFilename !== file.name)]));
-      } catch (e) {}
-
-      const finalAnalysis: ResumeAnalysis = aiAnalysisResult || {
-        candidateName: 'Alex Johnson',
-        contactInfo: 'alex.johnson@email.com • (555) 234-5678',
-        summary: 'Accomplished software engineer with comprehensive expertise in Java Spring Boot backend microservices and React modern web applications.',
-        technicalSkills: ['Java', 'Spring Boot', 'Spring Data JPA', 'Spring Security', 'React.js', 'Tailwind CSS', 'MySQL', 'Docker', 'REST APIs'],
-        softSkills: ['System Design', 'Agile Collaboration', 'Technical Leadership', 'Problem Solving'],
-        educationSummary: 'B.S. in Computer Science from UC Berkeley (GPA 3.8/4.0)',
-        experienceSummary: '5+ years building distributed Java microservices and React single-page applications at Apex Solutions.',
-        strengths: [
-          'Strong command of Spring Boot microservice architecture and security principles',
-          'Demonstrated production capability handling high concurrency (10k req/sec)',
-          'Solid full-stack versatility spanning React frontends and relational SQL databases'
-        ],
-        gapsMissingInfo: [
-          'Include explicit automated test coverage metrics (JUnit 5, Mockito)',
-          'Highlight experience with Kubernetes orchestration or CI/CD pipelines'
-        ],
-        suggestedImprovements: [
-          'Add quantitative performance metrics to each project bullet point',
-          'Organize skills into standard ATS-friendly categories'
-        ],
-        potentialJobRoles: [
-          'Senior Java Backend Engineer',
-          'Full-Stack Spring & React Developer',
-          'Cloud Microservices Architect'
-        ]
-      };
-
-      onUploadSuccess(verifiedResume, finalAnalysis);
+      onUploadSuccess(data.resume, analysis);
       onClose();
-    } catch (err: any) {
-      console.error("Resume upload error:", err);
+    } catch (error: unknown) {
+      const message = axios.isAxiosError<{ error?: string; message?: string }>(error)
+        ? error.response?.data?.message || error.response?.data?.error || error.message
+        : error instanceof Error ? error.message : 'Resume upload failed.';
+      setErrorMessage(message);
     } finally {
       setIsUploading(false);
       setUploadStep('');
@@ -163,7 +90,7 @@ export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
             Upload Candidate Resume
           </h2>
           <p className="text-sm text-slate-600 mt-1 leading-relaxed">
-            Upload a PDF resume. HireSmart AI parses text using Apache PDFBox and performs explainable skill matching.
+            Upload a PDF, DOC, or DOCX resume. The server securely stores the file and analyzes its extracted text.
           </p>
         </div>
 
@@ -171,7 +98,7 @@ export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
         <div className="border-2 border-dashed border-slate-200 hover:border-blue-400 bg-slate-50 hover:bg-blue-50/30 rounded-2xl p-8 text-center transition-all cursor-pointer relative group">
           <input
             type="file"
-            accept=".pdf"
+            accept=".pdf,.doc,.docx"
             onChange={handleFileChange}
             className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
           />
@@ -183,7 +110,7 @@ export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
             <div>
               <p className="text-base font-bold text-slate-900">{file.name}</p>
               <p className="text-sm text-slate-500 mt-0.5">
-                {(file.size / 1024).toFixed(1)} KB • PDF Document Ready
+                {(file.size / 1024).toFixed(1)} KB • Resume ready
               </p>
               <span className="inline-block mt-2 text-sm text-blue-600 font-bold">
                 Click or drag to replace
@@ -192,10 +119,10 @@ export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
           ) : (
             <div>
               <p className="text-base font-bold text-slate-800">
-                Drag and drop your PDF resume here
+                Drag and drop your resume here
               </p>
               <p className="text-sm text-slate-500 mt-1">
-                or click to browse from your computer (Max: 15MB)
+                or click to browse from your computer (PDF, DOC, DOCX; max 15 MB)
               </p>
             </div>
           )}
@@ -209,6 +136,12 @@ export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
               <p className="font-bold">AI Pipeline Processing:</p>
               <p className="text-xs text-blue-600 mt-0.5">{uploadStep}</p>
             </div>
+          </div>
+        )}
+
+        {errorMessage && (
+          <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {errorMessage}
           </div>
         )}
 

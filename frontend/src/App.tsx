@@ -184,26 +184,8 @@ export function App() {
 
   // App Data (Initialized with standard active opportunities & persistent storage)
   const [jobs, setJobs] = useState<Job[]>(DEMO_JOBS);
-  const [resumes, setResumes] = useState<Resume[]>(() => {
-    try {
-      const saved = localStorage.getItem('hiresmart_resumes');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch { }
-    return [];
-  });
-  const [applications, setApplications] = useState<Application[]>(() => {
-    try {
-      const saved = localStorage.getItem('hiresmart_applications');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch { }
-    return [];
-  });
+  const [resumes, setResumes] = useState<Resume[]>([]);
+  const [applications, setApplications] = useState<Application[]>([]);
   const [analysis, setAnalysis] = useState<ResumeAnalysis | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [adminUsers, setAdminUsers] = useState<User[]>([]);
@@ -236,98 +218,48 @@ export function App() {
   };
 
   const loadApplicationsAndResumes = async (user?: User | null) => {
-    // 1. Instant local restore
-    try {
-      const savedApps = localStorage.getItem('hiresmart_applications');
-      if (savedApps) {
-        const parsed = JSON.parse(savedApps);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setApplications(parsed);
-        }
-      }
-      const savedResumes = localStorage.getItem('hiresmart_resumes');
-      if (savedResumes) {
-        const parsed = JSON.parse(savedResumes);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setResumes(parsed);
-        }
-      }
-    } catch (e) { }
-
-    // 2. Fetch from backend if token exists
     const token = localStorage.getItem('hiresmart_jwt');
-    if (!token) return;
-
     const activeUser = user || currentUser;
-    if (!activeUser) return;
+    if (!token || !activeUser) {
+      setApplications([]);
+      setResumes([]);
+      return;
+    }
 
-    if (activeUser.role === 'RECRUITER' || activeUser.role === 'ADMIN') {
-      try {
+    try {
+      if (activeUser.role === 'RECRUITER' || activeUser.role === 'ADMIN') {
         const res = await api.getRecruiterCandidates();
-        if (res.data && Array.isArray(res.data) && res.data.length > 0) {
-          setApplications(prev => {
-            const merged = [...prev];
-            res.data.forEach((remoteApp: Application) => {
-              const idx = merged.findIndex(a => a.id === remoteApp.id || (a.jobId === remoteApp.jobId && a.candidateEmail === remoteApp.candidateEmail));
-              if (idx >= 0) {
-                merged[idx] = { ...merged[idx], ...remoteApp };
-              } else {
-                merged.unshift(remoteApp);
-              }
-            });
-            try {
-              localStorage.setItem('hiresmart_applications', JSON.stringify(merged));
-            } catch (err) { }
-            return merged;
-          });
+        if (!Array.isArray(res.data)) {
+          throw new Error('The server returned an invalid applicant list.');
         }
-      } catch (e) {
-        console.warn("Could not fetch recruiter candidates from backend:", e);
-      }
-    } else if (activeUser.role === 'CANDIDATE') {
-      try {
-        const [appsRes, resumesRes] = await Promise.allSettled([
+        setApplications(res.data);
+        setResumes([]);
+      } else if (activeUser.role === 'CANDIDATE') {
+        const [appsRes, resumesRes] = await Promise.all([
           api.getMyApplications(),
           api.getMyResumes()
         ]);
-        if (appsRes.status === 'fulfilled' && appsRes.value.data && Array.isArray(appsRes.value.data)) {
-          setApplications(prev => {
-            const merged = [...prev];
-            appsRes.value.data.forEach((remoteApp: Application) => {
-              const idx = merged.findIndex(a => a.id === remoteApp.id || (a.jobId === remoteApp.jobId && a.candidateEmail === remoteApp.candidateEmail));
-              if (idx >= 0) {
-                merged[idx] = { ...merged[idx], ...remoteApp };
-              } else {
-                merged.unshift(remoteApp);
-              }
-            });
-            try {
-              localStorage.setItem('hiresmart_applications', JSON.stringify(merged));
-            } catch (err) { }
-            return merged;
-          });
+        if (!Array.isArray(appsRes.data) || !Array.isArray(resumesRes.data)) {
+          throw new Error('The server returned invalid application or resume data.');
         }
-        if (resumesRes.status === 'fulfilled' && resumesRes.value.data && Array.isArray(resumesRes.value.data)) {
-          setResumes(prev => {
-            const merged = [...prev];
-            resumesRes.value.data.forEach((r: Resume) => {
-              if (!merged.some(m => m.id === r.id)) {
-                merged.unshift(r);
-              }
-            });
-            try {
-              localStorage.setItem('hiresmart_resumes', JSON.stringify(merged));
-            } catch (err) { }
-            return merged;
-          });
-        }
-      } catch (e) {
-        console.warn("Could not sync candidate applications/resumes:", e);
+        setApplications(appsRes.data);
+        setResumes(resumesRes.data);
       }
+    } catch (error: any) {
+      showToast(error?.response?.data?.message || error?.response?.data?.error || error?.message ||
+        'Could not load your applications and resumes from the server.', 'error');
     }
   };
 
   useEffect(() => {
+    const legacyResumeKeys = ['hiresmart_resumes', 'hiresmart_latest_resume_url', 'hiresmart_latest_resume_name', 'hiresmart_applications'];
+    for (let index = localStorage.length - 1; index >= 0; index--) {
+      const key = localStorage.key(index);
+      if (key && (legacyResumeKeys.includes(key) || key.startsWith('hiresmart_resume_file_'))) {
+        localStorage.removeItem(key);
+      }
+    }
+
     const token = localStorage.getItem('hiresmart_jwt');
     const savedUser = localStorage.getItem('hiresmart_user');
 
@@ -981,81 +913,54 @@ export function App() {
     loadApplicationsAndResumes(null);
   };
 
-  const handleApply = async (job: Job, resumeId: number, customResume?: Resume) => {
-    if (customResume) {
-      setResumes(prev => {
-        const updated = [customResume, ...prev.filter(r => r.id !== customResume.id)];
-        try {
-          localStorage.setItem('hiresmart_resumes', JSON.stringify(updated));
-        } catch (e) { }
-        return updated;
-      });
+  const handleApply = async (
+    job: Job,
+    resumeId: number,
+    customResume: Resume | undefined,
+    consentToShareResume: boolean
+  ) => {
+    if (!currentUser || currentUser.role !== 'CANDIDATE') {
+      throw new Error('Sign in as a candidate before applying.');
+    }
+    if (!consentToShareResume) {
+      throw new Error('Consent to share your resume is required to apply.');
+    }
+    const selectedResume = customResume || resumes.find(resume => resume.id === resumeId);
+    if (!selectedResume?.id) {
+      throw new Error('Upload or select a resume saved to your account before applying.');
     }
 
-    const selectedResume = customResume || resumes.find(r => r.id === resumeId) || resumes[0];
-    const resumeUrl = selectedResume?.storageUrl ||
-      localStorage.getItem(`hiresmart_resume_file_${resumeId}`) ||
-      localStorage.getItem('hiresmart_latest_resume_url') ||
-      '';
-
-    const newApp: Application = {
-      id: Date.now(),
-      jobId: job.id,
-      jobTitle: job.title,
-      companyName: job.companyName,
-      candidateId: currentUser?.id || Date.now(),
-      candidateName: currentUser?.fullName || 'Candidate',
-      candidateEmail: currentUser?.email || 'candidate@hiresmart.ai',
-      resumeId: resumeId || selectedResume?.id || Date.now(),
-      resumeStorageUrl: resumeUrl,
-      status: 'APPLIED',
-      matchScore: 92.50,
-      skillsMatchScore: 95.00,
-      experienceMatchScore: 90.00,
-      educationMatchScore: 92.00,
-      matchExplanation: `Strong match! Candidate resume and profile align with technical expectations for ${job.title} at ${job.companyName}.`,
-      matchedSkills: job.requiredSkills.slice(0, 4),
-      missingSkills: job.requiredSkills.length > 4 ? [job.requiredSkills[job.requiredSkills.length - 1]] : ['Automated CI/CD'],
-      appliedAt: new Date().toISOString()
-    };
-
-    setApplications(prev => {
-      const updated = [newApp, ...prev.filter(a => !(a.jobId === newApp.jobId && a.candidateEmail === newApp.candidateEmail))];
-      try {
-        localStorage.setItem('hiresmart_applications', JSON.stringify(updated));
-      } catch (e) {
-        console.warn("Error saving application to localStorage:", e);
-      }
-      return updated;
-    });
-
-    showToast(`Applied for "${job.title}" at ${job.companyName}!`);
-
-    // Synchronize with backend API if candidate is authenticated
     try {
-      if (localStorage.getItem('hiresmart_jwt')) {
-        await api.applyForJob(job.id, newApp.resumeId);
+      const response = await api.applyForJob(job.id, selectedResume.id, consentToShareResume);
+      if (!response.data?.id) {
+        throw new Error('The server did not confirm that your application was saved.');
       }
-    } catch (e) {
-      console.warn("Backend apply API offline or skipped, saved to local pipeline:", e);
+      setApplications(prev => [
+        response.data,
+        ...prev.filter(application => application.id !== response.data.id)
+      ]);
+      showToast(`Application submitted for "${job.title}" at ${job.companyName}.`);
+    } catch (error: any) {
+      showToast(error?.response?.data?.message || error?.response?.data?.error || error?.message ||
+        'Could not submit your application.', 'error');
+      throw error;
     }
   };
 
-  const handleUpdateStatus = (appId: number, status: string, notes?: string, reason?: string) => {
-    setApplications(prev => {
-      const updated = prev.map(a => a.id === appId ? { ...a, status: status as any } : a);
-      try {
-        localStorage.setItem('hiresmart_applications', JSON.stringify(updated));
-      } catch (e) { }
-      return updated;
-    });
-    showToast(`Application updated to: ${status}`);
-
+  const handleUpdateStatus = async (appId: number, status: string, notes?: string, reason?: string) => {
     try {
-      if (localStorage.getItem('hiresmart_jwt')) {
-        api.updateApplicationStatus(appId, status, notes, reason);
+      const response = await api.updateApplicationStatus(appId, status, notes, reason);
+      if (!response.data?.id) {
+        throw new Error('The server did not confirm the application status update.');
       }
-    } catch (e) { }
+      setApplications(prev => prev.map(application =>
+        application.id === appId ? response.data : application
+      ));
+      showToast(`Application updated to: ${response.data.status}`);
+    } catch (error: any) {
+      showToast(error?.response?.data?.message || error?.response?.data?.error || error?.message ||
+        'Could not update the application status.', 'error');
+    }
   };
 
   const handleApproveJob = async (jobId: number) => {
@@ -1159,6 +1064,7 @@ export function App() {
                   <JobsBrowse
                     jobs={approvedJobs}
                     resumes={resumes}
+                    currentUserRole={currentUser.role}
                     onApply={handleApply}
                     onOpenUpload={() => setIsUploadModalOpen(true)}
                   />
@@ -1219,7 +1125,9 @@ export function App() {
                       jobs={jobs}
                       resumes={resumes}
                       currentUserRole="RECRUITER"
-                      onApply={() => { }}
+                      onApply={async () => {
+                        throw new Error('Only candidate accounts can apply to jobs.');
+                      }}
                       onOpenUpload={() => { }}
                     />
                   </div>
@@ -1296,13 +1204,7 @@ export function App() {
           isOpen={isUploadModalOpen}
           onClose={() => setIsUploadModalOpen(false)}
           onUploadSuccess={(res, ana) => {
-            setResumes(prev => {
-              const updated = [res, ...prev.filter(r => r.id !== res.id && r.originalFilename !== res.originalFilename)];
-              try {
-                localStorage.setItem('hiresmart_resumes', JSON.stringify(updated));
-              } catch (e) { }
-              return updated;
-            });
+            setResumes(prev => [res, ...prev.filter(r => r.id !== res.id)]);
             setAnalysis(ana);
             setActiveTab('ai-resume');
             showToast(`Resume "${res.originalFilename}" uploaded successfully!`);

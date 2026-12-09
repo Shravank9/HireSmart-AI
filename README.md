@@ -143,10 +143,9 @@ To link your own Cloudflare R2 bucket:
    R2_ACCESS_KEY=<your-access-key-id>
    R2_SECRET_KEY=<your-secret-access-key>
    R2_BUCKET_NAME=hiresmart-resumes
-   R2_PUBLIC_URL=https://pub-<your-r2-id>.r2.dev
    ```
 
-Resume uploads use R2 when configured and otherwise fall back to Base64 data in MySQL. Community images require R2; uploads are rejected with a service-unavailable response when private object storage is not configured, and no local-disk fallback is used.
+Resume and community image uploads require private R2 object storage; uploads are rejected with a service-unavailable response when it is not configured. Resume files are limited to PDF, DOC, or DOCX up to 15 MB; community images accept JPEG, PNG, or WebP up to 5 MB. No local-disk or database-blob fallback is used for new uploads.
 
 ---
 

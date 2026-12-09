@@ -137,12 +137,11 @@ GOOGLE_CLIENT_ID=<your_google_oauth_client_id>
 CORS_ALLOWED_ORIGINS=https://<your-vercel-domain>
 FRONTEND_URL=https://<your-vercel-domain>
 
-# Cloudflare R2 (optional — base64 fallback if not set)
+# Cloudflare R2 (required for resume and community image uploads)
 R2_ENDPOINT=https://<account_id>.r2.cloudflarestorage.com
 R2_ACCESS_KEY=<r2_access_key>
 R2_SECRET_KEY=<r2_secret_key>
 R2_BUCKET_NAME=hiresmart-resumes
-R2_PUBLIC_URL=https://pub-<id>.r2.dev
 
 # AI (optional)
 GEMINI_API_KEY=<your_gemini_key>
@@ -224,15 +223,15 @@ git push origin main
 
 ---
 
-## 7. Cloudflare R2 Setup (Resume Cloud Storage)
+## 7. Cloudflare R2 Setup (Private Resume and Community Storage)
 
 1. Go to [Cloudflare Dashboard](https://dash.cloudflare.com) → R2
 2. Create bucket: `hiresmart-resumes`
-3. Enable public access or configure custom domain
+3. Keep the bucket private; files are served through authenticated application endpoints
 4. Create API token with **Object Read & Write** permission
-5. Set `R2_ENDPOINT`, `R2_ACCESS_KEY`, `R2_SECRET_KEY`, `R2_PUBLIC_URL` in Render
+5. Set `R2_ENDPOINT`, `R2_ACCESS_KEY`, `R2_SECRET_KEY`, and `R2_BUCKET_NAME` in Render
 
-> **Fallback**: If R2 is not configured, resumes are stored as Base64 in MySQL. No local disk is used in either case.
+> Resume and community uploads fail with HTTP 503 when private object storage is not configured. New uploads are not saved as Base64 in MySQL or to local disk.
 
 ---
 

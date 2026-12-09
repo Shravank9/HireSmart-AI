@@ -190,6 +190,7 @@ CREATE TABLE applications (
     match_explanation TEXT COMMENT 'Explainable AI scoring rationale',
     matched_skills JSON,
     missing_skills JSON,
+    resume_consent_at TIMESTAMP NULL,
     applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uq_job_candidate (job_id, candidate_id),

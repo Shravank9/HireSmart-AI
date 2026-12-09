@@ -129,7 +129,7 @@ export const api = {
   uploadResume: (file: File) => {
     const formData = new FormData();
     formData.append('file', file);
-    return apiClient.post('/resumes/upload', formData, {
+    return apiClient.post<{ resume: Resume; analysis: ResumeAnalysis }>('/resumes/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
   },
@@ -138,7 +138,8 @@ export const api = {
     apiClient.get<Blob>(`/resumes/${resumeId}/download`, { responseType: 'blob' }),
 
   // Applications
-  applyForJob: (jobId: number, resumeId: number) => apiClient.post<Application>('/applications', { jobId, resumeId }),
+  applyForJob: (jobId: number, resumeId: number, consentToShareResume: boolean) =>
+    apiClient.post<Application>('/applications', { jobId, resumeId, consentToShareResume }),
   getMyApplications: () => apiClient.get<Application[]>('/applications/my'),
   getJobApplications: (jobId: number) => apiClient.get<Application[]>(`/applications/job/${jobId}`),
   updateApplicationStatus: (id: number, status: string, notes?: string, rejectionReason?: string) =>

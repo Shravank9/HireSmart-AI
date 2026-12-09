@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import axios from 'axios';
 import { 
   Search, 
   MapPin, 
@@ -16,13 +17,14 @@ import {
   Paperclip
 } from 'lucide-react';
 import { Job, Resume } from '../../types';
+import { api } from '../../services/api';
 import { formatSalaryInr } from '../../utils/currency';
 
 interface JobsBrowseProps {
   jobs: Job[];
   resumes: Resume[];
   currentUserRole?: string;
-  onApply: (job: Job, resumeId: number, customResume?: Resume) => void;
+  onApply: (job: Job, resumeId: number, customResume: Resume | undefined, consentToShareResume: boolean) => Promise<void>;
   onOpenUpload: () => void;
 }
 
@@ -41,6 +43,15 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const [attachedResume, setAttachedResume] = useState<Resume | null>(null);
   const [isAttaching, setIsAttaching] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [consentToShareResume, setConsentToShareResume] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    if (!attachedResume && resumes.length > 0 && !resumes.some(resume => resume.id === selectedResumeId)) {
+      setSelectedResumeId(resumes[0].id);
+    }
+  }, [attachedResume, resumes, selectedResumeId]);
 
   const ALL_SKILLS = ['All', 'Java', 'Python', 'React.js', 'Spring Boot', 'Node.js', 'SQL', 'AWS', 'Docker', 'Microservices'];
 
@@ -70,56 +81,52 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       setIsAttaching(true);
+      setErrorMessage('');
       try {
-        const fileDataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.onerror = () => reject(new Error('Failed to read file'));
-          reader.readAsDataURL(file);
-        });
-
-        const resumeId = Date.now();
-        const newResume: Resume = {
-          id: resumeId,
-          candidateId: 1,
-          originalFilename: file.name,
-          storageKey: `resumes/cand_1_${resumeId}_${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`,
-          storageUrl: fileDataUrl,
-          fileSize: file.size,
-          contentType: file.type || 'application/pdf',
-          extractedText: `Candidate Resume parsed for: ${file.name}`,
-          uploadTimestamp: new Date().toISOString()
-        };
-
-        try {
-          localStorage.setItem(`hiresmart_resume_file_${resumeId}`, fileDataUrl);
-          localStorage.setItem('hiresmart_latest_resume_url', fileDataUrl);
-          localStorage.setItem('hiresmart_latest_resume_name', file.name);
-          const existing = JSON.parse(localStorage.getItem('hiresmart_resumes') || '[]');
-          localStorage.setItem('hiresmart_resumes', JSON.stringify([newResume, ...existing.filter((r: any) => r.originalFilename !== file.name)]));
-        } catch (storageErr) {}
-
+        const { data } = await api.uploadResume(file);
+        if (!data.resume?.id) {
+          throw new Error('The server did not confirm that this resume was saved.');
+        }
         setAttachedFile(file);
-        setAttachedResume(newResume);
-        setSelectedResumeId(newResume.id);
-      } catch (err) {
-        console.error("Error reading PDF resume:", err);
+        setAttachedResume(data.resume);
+        setSelectedResumeId(data.resume.id);
+      } catch (error: unknown) {
+        const message = axios.isAxiosError<{ error?: string; message?: string }>(error)
+          ? error.response?.data?.message || error.response?.data?.error || error.message
+          : error instanceof Error ? error.message : 'Resume upload failed.';
+        setErrorMessage(message);
       } finally {
         setIsAttaching(false);
       }
     }
   };
 
-  const handleApplyClick = () => {
-    if (selectedJob) {
-      onApply(selectedJob, selectedResumeId, attachedResume || undefined);
+  const handleApplyClick = async () => {
+    if (!selectedJob) return;
+    if (!consentToShareResume) {
+      setErrorMessage('Please consent to sharing this resume with the recruiter to apply.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMessage('');
+    try {
+      await onApply(selectedJob, attachedResume?.id ?? selectedResumeId, attachedResume || undefined, consentToShareResume);
       setHasApplied(true);
       setTimeout(() => {
         setSelectedJob(null);
         setHasApplied(false);
         setAttachedFile(null);
         setAttachedResume(null);
+        setConsentToShareResume(false);
       }, 1500);
+    } catch (error: unknown) {
+      const message = axios.isAxiosError<{ error?: string; message?: string }>(error)
+        ? error.response?.data?.message || error.response?.data?.error || error.message
+        : error instanceof Error ? error.message : 'Application submission failed.';
+      setErrorMessage(message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -191,7 +198,11 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
           {filteredJobs.map((job) => (
             <div
               key={job.id}
-              onClick={() => setSelectedJob(job)}
+              onClick={() => {
+                setSelectedJob(job);
+                setErrorMessage('');
+                setConsentToShareResume(false);
+              }}
               className="bg-white border border-slate-200 hover:border-blue-400 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
             >
               <div>
@@ -345,7 +356,9 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
                 </div>
               </div>
 
-              {/* Resume Selector & Direct PDF Upload */}
+              {currentUserRole === 'CANDIDATE' && (
+                <>
+              {/* Resume Selector & Direct Resume Upload */}
               <div className="pt-4 border-t border-slate-200">
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="font-bold uppercase tracking-wider text-slate-900 text-xs">
@@ -353,7 +366,7 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
                   </h4>
                   <label className="cursor-pointer text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1.5 transition-colors">
                     <UploadCloud className="w-3.5 h-3.5" />
-                    <span>+ Upload New PDF File</span>
+                    <span>+ Upload New Resume File</span>
                     <input
                       type="file"
                       accept=".pdf,.doc,.docx"
@@ -366,17 +379,17 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
                 {isAttaching ? (
                   <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-sm flex items-center gap-2">
                     <Sparkles className="w-4 h-4 animate-spin text-blue-600" />
-                    <span>Processing and securing PDF resume...</span>
+                    <span>Uploading and analyzing resume securely...</span>
                   </div>
                 ) : attachedFile ? (
                   <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">
-                        PDF
+                        RESUME
                       </div>
                       <div>
                         <span className="font-bold text-sm text-slate-900 block">{attachedFile.name}</span>
-                        <span className="text-xs text-slate-500">{(attachedFile.size / 1024).toFixed(1)} KB • Attached for this application</span>
+                        <span className="text-xs text-slate-500">{(attachedFile.size / 1024).toFixed(1)} KB • Saved securely and attached</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -419,7 +432,7 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
                           />
                           <div>
                             <span className="font-bold text-sm block">{res.originalFilename}</span>
-                            <span className="text-xs text-slate-500">{(res.fileSize / 1024).toFixed(1)} KB • Verified PDF</span>
+                            <span className="text-xs text-slate-500">{(res.fileSize / 1024).toFixed(1)} KB • Saved securely</span>
                           </div>
                         </div>
                         <span className="text-xs font-bold text-emerald-600">✓ Ready</span>
@@ -429,8 +442,8 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
                 ) : (
                   <label className="p-6 border-2 border-dashed border-blue-200 hover:border-blue-400 bg-blue-50/40 rounded-2xl cursor-pointer flex flex-col items-center justify-center text-center transition-all group">
                     <UploadCloud className="w-8 h-8 text-blue-600 group-hover:scale-110 transition-transform mb-2" />
-                    <span className="text-sm font-bold text-slate-900">Choose your Resume PDF to apply</span>
-                    <span className="text-xs text-slate-500 mt-1">Supports PDF, DOC, DOCX up to 10MB</span>
+                    <span className="text-sm font-bold text-slate-900">Choose a resume to apply</span>
+                    <span className="text-xs text-slate-500 mt-1">Supports PDF, DOC, DOCX up to 15 MB</span>
                     <span className="mt-3 px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm">
                       Browse PDF File
                     </span>
@@ -443,6 +456,27 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
                   </label>
                 )}
               </div>
+
+            <label className="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={consentToShareResume}
+                onChange={(event) => {
+                  setConsentToShareResume(event.target.checked);
+                  setErrorMessage('');
+                }}
+                className="mt-0.5 text-blue-600 focus:ring-blue-500"
+              />
+              <span>I consent to sharing this resume with the recruiter for this job application.</span>
+            </label>
+
+            {errorMessage && (
+              <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {errorMessage}
+              </div>
+            )}
+                </>
+              )}
             </div>
 
             {/* Modal Actions */}
@@ -453,28 +487,37 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
                   setSelectedJob(null);
                   setAttachedFile(null);
                   setAttachedResume(null);
+                  setConsentToShareResume(false);
+                  setErrorMessage('');
                 }}
+                disabled={isSubmitting || isAttaching}
                 className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-bold transition-colors"
               >
                 Close
               </button>
 
-              <button
-                type="button"
-                onClick={handleApplyClick}
-                disabled={(!attachedFile && resumes.length === 0) || hasApplied}
-                className="px-6 py-2.5 bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm rounded-xl shadow-md shadow-[#4338CA]/25 transition-all disabled:opacity-50 flex items-center gap-2"
-              >
-                {hasApplied ? (
-                  <>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-300" /> Application Submitted!
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4 text-[#EC4899]" /> Submit Application with Verified Resume
-                  </>
-                )}
-              </button>
+              {currentUserRole === 'CANDIDATE' && (
+                <button
+                  type="button"
+                  onClick={handleApplyClick}
+                  disabled={(!attachedFile && resumes.length === 0) || hasApplied || isSubmitting || isAttaching || !consentToShareResume}
+                  className="px-6 py-2.5 bg-gradient-to-r from-[#4338CA] to-[#7C3AED] hover:from-[#3730a3] hover:to-[#6d28d9] text-white font-bold text-sm rounded-xl shadow-md shadow-[#4338CA]/25 transition-all disabled:opacity-50 flex items-center gap-2"
+                >
+                  {hasApplied ? (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 text-emerald-300" /> Application Submitted!
+                    </>
+                  ) : isSubmitting ? (
+                    <>
+                      <Sparkles className="w-4 h-4 animate-spin" /> Submitting...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4 text-[#EC4899]" /> Submit Application with Resume
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           </div>
         </div>
