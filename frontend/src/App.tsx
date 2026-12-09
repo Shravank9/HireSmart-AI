@@ -271,7 +271,7 @@ export function App() {
     const legacyResumeKeys = ['hiresmart_resumes', 'hiresmart_latest_resume_url', 'hiresmart_latest_resume_name', 'hiresmart_applications'];
     for (let index = localStorage.length - 1; index >= 0; index--) {
       const key = localStorage.key(index);
-      if (key && (legacyResumeKeys.includes(key) || key.startsWith('hiresmart_resume_file_'))) {
+      if (key && (legacyResumeKeys.includes(key) || key.startsWith('hiresmart_resume_file_') || key.startsWith('hiresmart_role_') || key.startsWith('hiresmart_user_'))) {
         localStorage.removeItem(key);
       }
     }
@@ -490,18 +490,17 @@ export function App() {
     const googleName = payload?.name || 'Google User';
     const googleAvatar = payload?.picture || '';
 
-    // 1. Check if this Google user has a saved role in localStorage
-    const savedRoleStr = localStorage.getItem(`hiresmart_role_${googleEmail}`);
-
-    // 2. Authenticate with backend to obtain a real JWT token
+    // Authenticate with backend to obtain a real JWT token
     let backendUser: User | null = null;
     let backendToken: string | null = null;
+    let isNewGoogleUser = false;
     let backendAuthError = '';
     try {
-      const res = await api.loginWithGoogle(response.credential, savedRoleStr || undefined);
+      const res = await api.loginWithGoogle(response.credential);
       const data = res.data;
       if (data && data.token) {
         backendToken = data.token;
+        isNewGoogleUser = Boolean(data.newUser);
         backendUser = {
           id: data.userId || data.id || Date.now(),
           email: data.email || googleEmail,
@@ -521,7 +520,7 @@ export function App() {
       id: Date.now(),
       email: googleEmail,
       fullName: googleName,
-      role: (savedRoleStr as any) || 'CANDIDATE',
+      role: 'CANDIDATE',
       avatarUrl: googleAvatar,
       isVerified: true,
       status: 'ACTIVE'
@@ -539,16 +538,14 @@ export function App() {
       return;
     }
 
-    // Check if user has an existing confirmed role from previous session
-    const existingRole = localStorage.getItem(`hiresmart_role_${effectiveUser.email}`);
-    if (existingRole === 'RECRUITER' || existingRole === 'CANDIDATE') {
-      loginUser(backendToken, effectiveUser);
-    } else {
-      // First-time Google user: Always show "What are you looking for?" role selection tab!
+    if (isNewGoogleUser) {
+      // First-time Google user: Always show "How would you like to use HireSmart AI?" role selection screen
       localStorage.setItem('hiresmart_jwt', backendToken);
       setPendingUser(effectiveUser);
       setIsSelectingRole(true);
       setOnboardingStep('role');
+    } else {
+      loginUser(backendToken, effectiveUser);
     }
 
     setAuthLoading(false);
@@ -826,10 +823,6 @@ export function App() {
       id: roleResponse.data.userId,
       role: roleResponse.data.role
     };
-    try {
-      localStorage.setItem(`hiresmart_role_${completedUser.email}`, 'CANDIDATE');
-      localStorage.setItem(`hiresmart_user_${completedUser.email}`, JSON.stringify(authenticatedUser));
-    } catch { }
 
     setIsSelectingRole(false);
     loginUser(roleResponse.data.token, authenticatedUser);
@@ -876,10 +869,6 @@ export function App() {
       id: roleResponse.data.userId,
       role: roleResponse.data.role
     };
-    try {
-      localStorage.setItem(`hiresmart_role_${completedUser.email}`, 'RECRUITER');
-      localStorage.setItem(`hiresmart_user_${completedUser.email}`, JSON.stringify(authenticatedUser));
-    } catch { }
 
     setIsSelectingRole(false);
     loginUser(roleResponse.data.token, authenticatedUser);
@@ -1544,7 +1533,7 @@ export function App() {
         )}
 
         {/* VIEW 3A: ONBOARDING ROLE SELECTION & SUPERSET PROFILE SETUP */}
-        {(activeTab === 'auth' || activeTab === 'home') && isSelectingRole && (
+        {isSelectingRole && (
           <div className="max-w-2xl mx-auto my-8 animate-fade-in px-4">
             <div className="bg-white border border-slate-200 shadow-xl rounded-2xl overflow-hidden p-6 sm:p-10">
 
@@ -1606,17 +1595,17 @@ export function App() {
                         <Building className="w-6 h-6" />
                       </div>
                       <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 mb-2">
-                        Employer & HR
+                        Employer &amp; Job Poster
                       </div>
                       <h3 className="text-lg font-bold text-slate-900 mb-2">
-                        I am a Recruiter
+                        Recruiter / Job Poster
                       </h3>
                       <p className="text-xs text-slate-600 leading-relaxed mb-4">
                         Post job listings, screen candidates from colleges across India, review AI interview reports, and hire top talent.
                       </p>
                     </div>
                     <div className="flex items-center text-xs font-bold text-slate-900 group-hover:translate-x-1 transition-transform pt-2 border-t border-slate-100">
-                      <span>Continue as Recruiter</span>
+                      <span>Continue as Recruiter / Job Poster</span>
                       <ArrowRight className="w-4 h-4 ml-1" />
                     </div>
                   </button>
