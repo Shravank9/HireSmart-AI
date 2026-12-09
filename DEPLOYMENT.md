@@ -111,6 +111,8 @@ Set these in **Render → Service → Environment**:
 ```
 PORT=8080
 SPRING_PROFILES_ACTIVE=prod
+FRONTEND_URL=https://hiresmartai.vercel.app
+CORS_ALLOWED_ORIGINS=https://hiresmartai.vercel.app
 
 # Database
 DB_URL=jdbc:mysql://gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/hiresmart_db?sslMode=REQUIRED&serverTimezone=UTC
