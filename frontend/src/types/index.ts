@@ -236,26 +236,55 @@ export interface InAppNotification {
 export interface CommunityPost {
   id: number;
   content: string;
-  category: 'DISCUSSION' | 'CAREER_ADVICE' | 'INTERVIEW_TIPS' | 'JOB_SEARCH';
+  category:
+    | 'DISCUSSION'
+    | 'CAREER_ADVICE'
+    | 'INTERVIEW_TIPS'
+    | 'JOB_SEARCH'
+    | 'PROJECT_SHOWCASE'
+    | 'PLACEMENT_EXPERIENCE'
+    | 'CAREER_UPDATE'
+    | 'INTERNSHIP_EXPERIENCE';
   status: string;
   mediaUrl?: string | null;
+  mediaUrls?: string[];
   authorId: number;
   authorName: string;
   authorRole: UserRole;
   createdAt: string;
   likeCount: number;
   commentCount: number;
+  saveCount?: number;
+  shareCount?: number;
   likedByMe: boolean;
+  savedByMe?: boolean;
+  authorFollowedByMe?: boolean;
 }
 
 export interface CommunityComment {
   id: number;
   postId: number;
+  parentCommentId?: number | null;
   authorId: number;
   authorName: string;
   authorRole: UserRole;
   content: string;
   createdAt: string;
+}
+
+export interface PublicCommunityProfile {
+  userId: number;
+  fullName: string;
+  role: UserRole;
+  headline: string;
+  organization: string;
+  location: string;
+  skills: string[];
+  about: string;
+  followersCount: number;
+  followingCount: number;
+  followedByMe: boolean;
+  recentPosts: CommunityPost[];
 }
 
 export interface CommunityReport {

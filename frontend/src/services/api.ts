@@ -207,14 +207,15 @@ export const api = {
   markAllNotificationsRead: () => apiClient.put<{ updatedCount: number }>('/notifications/read-all'),
 
   // Community
-  getCommunityPosts: (page = 0, size = 20) =>
-    apiClient.get<CommunityPost[]>('/community/posts', { params: { page, size } }),
-  createCommunityPost: (content: string, category: CommunityPost['category'], media?: File | null) => {
-    if (media) {
+  getCommunityPosts: (page = 0, size = 20, feed: 'LATEST' | 'TRENDING' | 'FOLLOWING' | 'SAVED' = 'LATEST') =>
+    apiClient.get<CommunityPost[]>('/community/posts', { params: { page, size, feed } }),
+  createCommunityPost: (content: string, category: CommunityPost['category'], media?: File | File[] | null) => {
+    const files = Array.isArray(media) ? media : (media ? [media] : []);
+    if (files.length > 0) {
       const formData = new FormData();
       formData.append('content', content);
       formData.append('category', category);
-      formData.append('media', media);
+      files.forEach((f) => formData.append('media', f));
       return apiClient.post<CommunityPost>('/community/posts', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
@@ -225,12 +226,22 @@ export const api = {
     apiClient.put<CommunityPost>(`/community/posts/${id}`, { content, category }),
   removeCommunityPost: (id: number) => apiClient.delete<void>(`/community/posts/${id}`),
   toggleCommunityLike: (id: number) => apiClient.post<CommunityPost>(`/community/posts/${id}/like`),
+  toggleCommunitySave: (id: number) => apiClient.post<CommunityPost>(`/community/posts/${id}/save`),
+  shareCommunityPost: (id: number) => apiClient.post<CommunityPost>(`/community/posts/${id}/share`),
   getCommunityComments: (id: number) =>
     apiClient.get<CommunityComment[]>(`/community/posts/${id}/comments`),
   getCommunityMedia: (id: number) =>
     apiClient.get<Blob>(`/community/posts/${id}/media`, { responseType: 'blob' }),
-  addCommunityComment: (id: number, content: string) =>
-    apiClient.post<CommunityComment>(`/community/posts/${id}/comments`, { content }),
+  getCommunityMediaUrl: (relativeApiPath: string) => {
+    const cleaned = relativeApiPath.startsWith('/api') ? relativeApiPath.slice(4) : relativeApiPath;
+    return apiClient.get<Blob>(cleaned, { responseType: 'blob' });
+  },
+  addCommunityComment: (id: number, content: string, parentCommentId?: number | null) =>
+    apiClient.post<CommunityComment>(`/community/posts/${id}/comments`, { content, parentCommentId: parentCommentId ?? null }),
+  getCommunityPublicProfile: (userId: number) =>
+    apiClient.get(`/community/users/${userId}`),
+  toggleFollowUser: (userId: number) =>
+    apiClient.post<{ targetUserId: number; following: boolean; followersCount: number }>(`/community/users/${userId}/follow`),
   reportCommunityPost: (id: number, reason: string, details?: string) =>
     apiClient.post<void>(`/community/posts/${id}/reports`, { reason, details }),
   getCommunityReports: (page = 0, size = 20) =>
