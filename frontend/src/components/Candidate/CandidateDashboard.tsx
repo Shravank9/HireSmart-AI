@@ -13,7 +13,8 @@ import {
   CheckCircle2,
   Calendar,
   Award,
-  ChevronRight
+  ChevronRight,
+  Bookmark
 } from 'lucide-react';
 import { Application, Resume, Job, User } from '../../types';
 import { formatSalaryInr } from '../../utils/currency';
@@ -22,6 +23,7 @@ interface CandidateDashboardProps {
   applications: Application[];
   resumes: Resume[];
   jobs: Job[];
+  savedJobsCount?: number;
   currentUser?: User | null;
   onOpenUpload: () => void;
   onOpenMockInterview: () => void;
@@ -34,6 +36,7 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
   applications,
   resumes,
   jobs,
+  savedJobsCount = 0,
   currentUser,
   onOpenUpload,
   onOpenMockInterview,
@@ -85,13 +88,20 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
           <p className="text-sm text-blue-100 leading-relaxed">
             Keep going! Your dream job is closer than you think. Explore verified openings with automated AI matching.
           </p>
-          <div className="pt-2">
+          <div className="pt-2 flex flex-wrap items-center gap-2.5">
             <button
               onClick={onBrowseJobs}
               className="px-5 py-2.5 rounded-xl bg-white text-blue-600 hover:bg-blue-50 font-bold text-xs shadow-sm transition-all flex items-center gap-2"
             >
               <span>Explore Jobs</span>
               <ArrowRight className="w-4 h-4" />
+            </button>
+            <button
+              onClick={onBrowseJobs}
+              className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs transition-all flex items-center gap-1.5"
+            >
+              <Bookmark className="w-3.5 h-3.5" />
+              <span>Saved Jobs ({savedJobsCount})</span>
             </button>
           </div>
         </div>

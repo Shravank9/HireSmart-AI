@@ -114,8 +114,9 @@ export interface Job {
   maxSalary: number;
   currency: string;
   requiredSkills: string[];
-  status: 'PENDING' | 'ACTIVE' | 'PAUSED' | 'CLOSED' | 'DRAFT' | 'REJECTED';
+  status: 'PENDING' | 'ACTIVE' | 'PAUSED' | 'CLOSED' | 'DRAFT' | 'REJECTED' | 'SUSPENDED';
   approvalStatus: 'PENDING' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'; // Admin verification status
+  rejectionReason?: string;
   companyId: number;
   companyName: string;
   companyLogo?: string;

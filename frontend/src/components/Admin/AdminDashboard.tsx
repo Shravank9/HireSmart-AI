@@ -12,7 +12,10 @@ import {
   TrendingUp, 
   ChevronDown, 
   ArrowUpRight,
-  Clock
+  Clock,
+  Ban,
+  Eye,
+  UserCheck
 } from 'lucide-react';
 import { User, Company, Job } from '../../types';
 
@@ -21,10 +24,24 @@ interface AdminDashboardProps {
   companies: Company[];
   jobs: Job[];
   pendingJobs: Job[];
+  adminStats?: {
+    totalUsers?: number;
+    totalCandidates?: number;
+    totalRecruiters?: number;
+    totalJobs?: number;
+    activeJobs?: number;
+    pendingJobs?: number;
+    approvedJobs?: number;
+    rejectedJobs?: number;
+    closedJobs?: number;
+    recentRegistrations?: Array<{ id: number; fullName: string; email: string; role: string; createdAt: string }>;
+    recentJobActivities?: Array<{ id: number; title: string; companyName: string; approvalStatus: string; status: string; createdAt: string }>;
+  } | null;
   onRefreshPendingJobs: () => Promise<void>;
   onToggleUserStatus: (userId: number, currentStatus: string) => void;
   onApproveJob: (jobId: number) => void;
-  onRejectJob: (jobId: number) => void;
+  onRejectJob: (jobId: number, reason?: string) => void;
+  onSuspendJob?: (jobId: number, reason?: string) => void;
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
@@ -32,19 +49,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   companies,
   jobs,
   pendingJobs,
+  adminStats,
   onRefreshPendingJobs,
   onToggleUserStatus,
   onApproveJob,
-  onRejectJob
+  onRejectJob,
+  onSuspendJob
 }) => {
   const [activeAdminTab, setActiveAdminTab] = useState<'overview' | 'approvals' | 'users'>('overview');
   const [userSearch, setUserSearch] = useState('');
+  const [jobStatusFilter, setJobStatusFilter] = useState<'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL'>('PENDING');
+  const [detailJob, setDetailJob] = useState<Job | null>(null);
+  const [reasonModal, setReasonModal] = useState<{ job: Job; mode: 'reject' | 'suspend' } | null>(null);
+  const [reasonText, setReasonText] = useState('');
 
   const filteredUsers = users.filter(u => 
     u.fullName.toLowerCase().includes(userSearch.toLowerCase()) ||
     u.email.toLowerCase().includes(userSearch.toLowerCase()) ||
     u.role.toLowerCase().includes(userSearch.toLowerCase())
   );
+
+  const filteredTabJobs = jobs.filter(j => {
+    if (jobStatusFilter === 'PENDING') {
+      return (j.approvalStatus === 'PENDING_APPROVAL' || j.approvalStatus === 'PENDING' || j.status === 'PENDING') &&
+        j.approvalStatus !== 'APPROVED' && j.approvalStatus !== 'REJECTED' && j.status !== 'REJECTED';
+    }
+    if (jobStatusFilter === 'APPROVED') {
+      return j.approvalStatus === 'APPROVED' && j.status === 'ACTIVE';
+    }
+    if (jobStatusFilter === 'REJECTED') {
+      return j.approvalStatus === 'REJECTED' || j.status === 'REJECTED' || j.status === 'SUSPENDED';
+    }
+    return true;
+  });
+
+  const effectivePendingJobs = jobStatusFilter === 'PENDING' && pendingJobs.length >= filteredTabJobs.length
+    ? pendingJobs
+    : filteredTabJobs;
+
+  const approvedCount = adminStats?.approvedJobs ?? jobs.filter(j => j.approvalStatus === 'APPROVED' && j.status === 'ACTIVE').length;
+  const rejectedCount = adminStats?.rejectedJobs ?? jobs.filter(j => j.approvalStatus === 'REJECTED' || j.status === 'REJECTED').length;
+  const candidateCount = adminStats?.totalCandidates ?? users.filter(u => u.role === 'CANDIDATE').length;
+  const recruiterCount = adminStats?.totalRecruiters ?? users.filter(u => u.role === 'RECRUITER').length;
 
   return (
     <div className="space-y-7 animate-fade-in max-w-6xl mx-auto">
@@ -83,38 +129,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
           <div className="mt-4">
-            <span className="text-3xl font-extrabold text-slate-900">{users.length}</span>
-            <p className="text-[11px] text-[#4338CA] font-semibold mt-0.5">Verified Accounts</p>
+            <span className="text-3xl font-extrabold text-slate-900">{adminStats?.totalUsers ?? users.length}</span>
+            <p className="text-[11px] text-[#4338CA] font-semibold mt-0.5">
+              {candidateCount} Seekers • {recruiterCount} Recruiters
+            </p>
           </div>
         </div>
 
         {/* Card 2: Job Posted */}
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">Job Posted</span>
+            <span className="text-xs font-bold text-slate-500">Job Postings</span>
             <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
               <Briefcase className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-4">
-            <span className="text-3xl font-extrabold text-slate-900">{jobs.length}</span>
-            <p className="text-[11px] text-purple-600 font-semibold mt-0.5">Active & Pending</p>
+            <span className="text-3xl font-extrabold text-slate-900">{adminStats?.totalJobs ?? jobs.length}</span>
+            <p className="text-[11px] text-purple-600 font-semibold mt-0.5">
+              {approvedCount} Approved • {rejectedCount} Rejected
+            </p>
           </div>
         </div>
 
-        {/* Card 3: Success Rate */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+        {/* Card 3: Pending Approvals */}
+        <div
+          onClick={() => {
+            setJobStatusFilter('PENDING');
+            setActiveAdminTab('approvals');
+          }}
+          className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between cursor-pointer hover:border-amber-300 transition-colors"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">Success Rate</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <CheckCircle2 className="w-4 h-4" />
+            <span className="text-xs font-bold text-slate-500">Pending Approval</span>
+            <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <Clock className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-4">
-            <span className="text-3xl font-extrabold text-emerald-600">
-              {jobs.length > 0 ? '94%' : 'N/A'}
+            <span className="text-3xl font-extrabold text-amber-600">
+              {adminStats?.pendingJobs ?? pendingJobs.length}
             </span>
-            <p className="text-[11px] text-emerald-600 font-semibold mt-0.5">Placement Accuracy</p>
+            <p className="text-[11px] text-amber-600 font-semibold mt-0.5">Awaiting Review</p>
           </div>
         </div>
 
@@ -224,6 +280,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </div>
                     <div className="flex items-center gap-2 self-end md:self-auto shrink-0">
                       <button
+                        type="button"
+                        onClick={() => setDetailJob(j)}
+                        className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all flex items-center gap-1"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        Details
+                      </button>
+                      <button
                         onClick={() => onApproveJob(j.id)}
                         className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1.5"
                       >
@@ -231,7 +295,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         Approve & Publish Live
                       </button>
                       <button
-                        onClick={() => onRejectJob(j.id)}
+                        onClick={() => {
+                          setReasonText('');
+                          setReasonModal({ job: j, mode: 'reject' });
+                        }}
                         className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all flex items-center gap-1.5"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -338,37 +405,133 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
         </div>
+
+        {/* Recent Registrations & Recent Job Activities */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-3">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <UserCheck className="w-4 h-4 text-[#4338CA]" /> Recent Registrations
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveAdminTab('users')}
+                className="text-xs font-bold text-[#4338CA] hover:underline"
+              >
+                View All Users
+              </button>
+            </div>
+            {(adminStats?.recentRegistrations && adminStats.recentRegistrations.length > 0 ? adminStats.recentRegistrations : users.slice(-5).reverse()).length > 0 ? (
+              <div className="divide-y divide-slate-100">
+                {(adminStats?.recentRegistrations && adminStats.recentRegistrations.length > 0
+                  ? adminStats.recentRegistrations
+                  : users.slice(-5).reverse()
+                ).slice(0, 5).map((u) => (
+                  <div key={u.id} className="py-2.5 flex items-center justify-between text-xs">
+                    <div>
+                      <p className="font-bold text-slate-900">{u.fullName}</p>
+                      <p className="text-slate-400">{u.email}</p>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
+                      {u.role}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 py-6 text-center">No recent registrations.</p>
+            )}
+          </div>
+
+          <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-3">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Briefcase className="w-4 h-4 text-[#4338CA]" /> Recent Job Activities
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setJobStatusFilter('ALL');
+                  setActiveAdminTab('approvals');
+                }}
+                className="text-xs font-bold text-[#4338CA] hover:underline"
+              >
+                View All Jobs
+              </button>
+            </div>
+            {(adminStats?.recentJobActivities && adminStats.recentJobActivities.length > 0 ? adminStats.recentJobActivities : jobs.slice(0, 5)).length > 0 ? (
+              <div className="divide-y divide-slate-100">
+                {(adminStats?.recentJobActivities && adminStats.recentJobActivities.length > 0
+                  ? adminStats.recentJobActivities
+                  : jobs.slice(0, 5)
+                ).slice(0, 5).map((item) => (
+                  <div key={item.id} className="py-2.5 flex items-center justify-between text-xs">
+                    <div>
+                      <p className="font-bold text-slate-900">{item.title}</p>
+                      <p className="text-slate-400">{item.companyName || 'Company'}</p>
+                    </div>
+                    <span className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] ${
+                      item.approvalStatus === 'APPROVED' && item.status === 'ACTIVE'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : item.approvalStatus === 'REJECTED' || item.status === 'REJECTED' || item.status === 'SUSPENDED'
+                        ? 'bg-rose-50 text-rose-700'
+                        : 'bg-amber-50 text-amber-700'
+                    }`}>
+                      {item.status === 'SUSPENDED' ? 'SUSPENDED' : item.approvalStatus || item.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 py-6 text-center">No recent job activity.</p>
+            )}
+          </div>
+        </div>
         </div>
       )}
 
-      {/* Approvals Tab */}
+      {/* Approvals & Job Management Tab */}
       {activeAdminTab === 'approvals' && (
         <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div>
-              <h3 className="text-base font-bold text-slate-900">Pending Job Approvals</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Approve vacancies posted by recruiters to publish them live for job seekers.</p>
+              <h3 className="text-base font-bold text-slate-900">Job Postings & Approvals</h3>
+              <p className="text-xs text-slate-500 mt-0.5">Review pending vacancies, inspect details, approve, reject with feedback, or suspend suspicious postings.</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex p-1 bg-slate-100 rounded-xl gap-1">
+                {(['PENDING', 'APPROVED', 'REJECTED', 'ALL'] as const).map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    onClick={() => setJobStatusFilter(status)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                      jobStatusFilter === status ? 'bg-white text-[#4338CA] shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 onClick={() => void onRefreshPendingJobs()}
-                className="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
               >
                 Refresh
               </button>
-              <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold border border-amber-200">
-                {pendingJobs.length} Pending
-              </span>
             </div>
           </div>
-          {pendingJobs.length === 0 ? (
+          {effectivePendingJobs.length === 0 ? (
             <div className="text-center py-12 text-slate-400 text-xs">
-              No vacancies currently pending SuperAdmin approval.
+              No job postings match the {jobStatusFilter.toLowerCase()} filter.
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {pendingJobs.map((j) => (
+              {effectivePendingJobs.map((j) => {
+                const isApproved = j.approvalStatus === 'APPROVED' && j.status === 'ACTIVE';
+                const isRejectedOrSuspended = j.approvalStatus === 'REJECTED' || j.status === 'REJECTED' || j.status === 'SUSPENDED';
+                return (
                 <div key={j.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -381,6 +544,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           {j.vacanciesCount} Vacanc{j.vacanciesCount > 1 ? 'ies' : 'y'}
                         </span>
                       )}
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        isApproved
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : isRejectedOrSuspended
+                          ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                          : 'bg-amber-50 text-amber-700 border border-amber-200'
+                      }`}>
+                        {j.status === 'SUSPENDED' ? 'SUSPENDED' : isApproved ? 'APPROVED' : isRejectedOrSuspended ? 'REJECTED' : 'PENDING'}
+                      </span>
                     </div>
                     <div className="text-xs text-slate-500 flex items-center gap-3 flex-wrap">
                       <span>📍 {j.location}</span>
@@ -390,25 +562,46 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <span>💰 ₹{(j.minSalary / 100000).toFixed(1)} - ₹{((j.maxSalary || j.minSalary * 1.5) / 100000).toFixed(1)} LPA</span>
                       )}
                     </div>
+                    {j.rejectionReason && (
+                      <p className="text-xs text-rose-600 mt-1">
+                        <strong>Reason:</strong> {j.rejectionReason}
+                      </p>
+                    )}
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
                     <button
-                      onClick={() => onApproveJob(j.id)}
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1.5"
+                      type="button"
+                      onClick={() => setDetailJob(j)}
+                      className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all flex items-center gap-1"
                     >
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Approve & Publish Live</span>
+                      <Eye className="w-3.5 h-3.5" />
+                      Details
                     </button>
-                    <button
-                      onClick={() => onRejectJob(j.id)}
-                      className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all flex items-center gap-1.5"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                      <span>Reject</span>
-                    </button>
+                    {!isApproved && (
+                      <button
+                        onClick={() => onApproveJob(j.id)}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1.5"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Approve & Publish</span>
+                      </button>
+                    )}
+                    {!isRejectedOrSuspended && (
+                      <button
+                        onClick={() => {
+                          setReasonText('');
+                          setReasonModal({ job: j, mode: isApproved && onSuspendJob ? 'suspend' : 'reject' });
+                        }}
+                        className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all flex items-center gap-1.5"
+                      >
+                        {isApproved && onSuspendJob ? <Ban className="w-3.5 h-3.5" /> : <X className="w-3.5 h-3.5" />}
+                        <span>{isApproved && onSuspendJob ? 'Suspend' : 'Reject'}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -442,19 +635,137 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold uppercase text-[10px]">
                     {u.role}
                   </span>
-                  <button
-                    onClick={() => onToggleUserStatus(u.id, u.status)}
-                    className={`px-3 py-1 rounded-lg font-bold text-[11px] ${
-                      u.status === 'ACTIVE'
-                        ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
-                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                    }`}
-                  >
-                    {u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
-                  </button>
+                  {u.role !== 'ADMIN' && (
+                    <button
+                      onClick={() => onToggleUserStatus(u.id, u.status)}
+                      className={`px-3 py-1 rounded-lg font-bold text-[11px] ${
+                        u.status === 'ACTIVE'
+                          ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                          : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                      }`}
+                    >
+                      {u.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Job Details Modal */}
+      {detailJob && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-blue-600">{detailJob.companyName || 'Hiring Organization'}</p>
+                <h3 className="text-xl font-bold text-slate-900">{detailJob.title}</h3>
+              </div>
+              <button type="button" onClick={() => setDetailJob(null)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs text-slate-600">
+              <span className="px-2.5 py-1 rounded-lg bg-slate-100">📍 {detailJob.location}</span>
+              <span className="px-2.5 py-1 rounded-lg bg-slate-100">💼 {detailJob.employmentType}</span>
+              <span className="px-2.5 py-1 rounded-lg bg-slate-100">🎓 {detailJob.experienceLevel}</span>
+              {detailJob.vacanciesCount && (
+                <span className="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 font-bold">{detailJob.vacanciesCount} Vacancies</span>
+              )}
+            </div>
+            <div className="text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-4 whitespace-pre-line">
+              {detailJob.description}
+            </div>
+            {detailJob.requiredSkills && detailJob.requiredSkills.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {detailJob.requiredSkills.map((sk, idx) => (
+                  <span key={idx} className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold">
+                    {sk}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setDetailJob(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"
+              >
+                Close
+              </button>
+              {detailJob.approvalStatus !== 'APPROVED' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onApproveJob(detailJob.id);
+                    setDetailJob(null);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"
+                >
+                  Approve & Publish
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reject / Suspend With Reason Modal */}
+      {reasonModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">
+                  {reasonModal.mode === 'suspend' ? 'Suspend Job Posting' : 'Reject Job Posting'}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">{reasonModal.job.title}</p>
+              </div>
+              <button type="button" onClick={() => setReasonModal(null)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                Reason shown to recruiter {reasonModal.mode === 'reject' ? '*' : '(optional)'}
+              </label>
+              <textarea
+                rows={3}
+                value={reasonText}
+                onChange={(e) => setReasonText(e.target.value)}
+                placeholder={reasonModal.mode === 'suspend'
+                  ? 'Explain why this job was suspended...'
+                  : 'Explain why this job cannot be published (e.g., incomplete requirements, unclear compensation)...'}
+                className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReasonModal(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const trimmed = reasonText.trim() || (reasonModal.mode === 'suspend' ? 'Suspended by administrator' : 'Did not meet publishing guidelines');
+                  if (reasonModal.mode === 'suspend' && onSuspendJob) {
+                    onSuspendJob(reasonModal.job.id, trimmed);
+                  } else {
+                    onRejectJob(reasonModal.job.id, trimmed);
+                  }
+                  setReasonModal(null);
+                  setReasonText('');
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+              >
+                {reasonModal.mode === 'suspend' ? 'Confirm Suspend' : 'Confirm Reject'}
+              </button>
+            </div>
           </div>
         </div>
       )}

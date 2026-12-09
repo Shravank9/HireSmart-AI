@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, PlusCircle, IndianRupee, MapPin, Building, GraduationCap, Briefcase, Users } from 'lucide-react';
 import { Job } from '../../types';
 
 interface CreateJobModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onJobCreated: (job: Job) => void;
+  onJobCreated: (job: Job) => Promise<void> | void;
+  editingJob?: Job | null;
 }
 
 const BRANCH_BATCH_OPTIONS = [
@@ -52,10 +53,9 @@ const EXPERIENCE_OPTIONS = [
 export const CreateJobModal: React.FC<CreateJobModalProps> = ({
   isOpen,
   onClose,
-  onJobCreated
+  onJobCreated,
+  editingJob = null
 }) => {
-  if (!isOpen) return null;
-
   let initialCompany = '';
   try {
     const savedUserStr = localStorage.getItem('hiresmart_user');
@@ -80,7 +80,62 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
   const [skillsInput, setSkillsInput] = useState('');
   const [description, setDescription] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    if (editingJob) {
+      setTitle(editingJob.title || '');
+      setCompanyName(editingJob.companyName || initialCompany);
+      setVacanciesCount(String(editingJob.vacanciesCount || 1));
+      const dept = editingJob.department || BRANCH_BATCH_OPTIONS[0];
+      if (BRANCH_BATCH_OPTIONS.includes(dept)) {
+        setDepartment(dept);
+        setCustomDepartment('');
+      } else {
+        setDepartment('Other (Specify Branch / Batch)');
+        setCustomDepartment(dept);
+      }
+      const loc = editingJob.location || LOCATION_OPTIONS[0];
+      if (LOCATION_OPTIONS.includes(loc)) {
+        setLocation(loc);
+        setCustomLocation('');
+      } else {
+        setLocation('Other (Specify City / Location)');
+        setCustomLocation(loc);
+      }
+      setEmploymentType(editingJob.employmentType || 'FULL_TIME');
+      const exp = editingJob.experienceLevel || EXPERIENCE_OPTIONS[0];
+      if (EXPERIENCE_OPTIONS.includes(exp)) {
+        setExperienceLevel(exp);
+        setCustomExperienceLevel('');
+      } else {
+        setExperienceLevel('Other (Specify Experience)');
+        setCustomExperienceLevel(exp);
+      }
+      setMinSalary(editingJob.minSalary ? String(editingJob.minSalary) : '');
+      setMaxSalary(editingJob.maxSalary ? String(editingJob.maxSalary) : '');
+      setSkillsInput(Array.isArray(editingJob.requiredSkills) ? editingJob.requiredSkills.join(', ') : '');
+      setDescription(editingJob.description || '');
+    } else {
+      setTitle('');
+      setCompanyName(initialCompany);
+      setVacanciesCount('10');
+      setDepartment(BRANCH_BATCH_OPTIONS[0]);
+      setCustomDepartment('');
+      setLocation(LOCATION_OPTIONS[0]);
+      setCustomLocation('');
+      setEmploymentType('FULL_TIME');
+      setExperienceLevel(EXPERIENCE_OPTIONS[0]);
+      setCustomExperienceLevel('');
+      setMinSalary('');
+      setMaxSalary('');
+      setSkillsInput('');
+      setDescription('');
+    }
+  }, [isOpen, editingJob]);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
@@ -116,7 +171,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
       `${title.trim()} opening at ${finalCompany} for ${parsedVacancies} vacancy(ies) in ${finalLocation}. Department: ${finalDepartment}. Required skills: ${skills.join(', ') || 'Core capabilities'}.`;
 
     const newJob: Job = {
-      id: Date.now(),
+      id: editingJob ? editingJob.id : Date.now(),
       title: title.trim(),
       department: finalDepartment,
       description: autoDesc,
@@ -135,7 +190,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
       postedAt: new Date().toISOString()
     };
 
-    onJobCreated(newJob);
+    await onJobCreated(newJob);
     onClose();
   };
 

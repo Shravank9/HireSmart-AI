@@ -192,17 +192,20 @@ export function App() {
   // App Data (Initialized with standard active opportunities & persistent storage)
   const [jobs, setJobs] = useState<Job[]>(DEMO_JOBS);
   const [resumes, setResumes] = useState<Resume[]>([]);
+  const [savedJobIds, setSavedJobIds] = useState<number[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [analysis, setAnalysis] = useState<ResumeAnalysis | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [adminUsers, setAdminUsers] = useState<User[]>([]);
   const [adminPendingJobs, setAdminPendingJobs] = useState<Job[]>([]);
+  const [adminStats, setAdminStats] = useState<any>(null);
 
   // Modals & UI Responsiveness
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isImprovementModalOpen, setIsImprovementModalOpen] = useState(false);
   const [isCreateJobModalOpen, setIsCreateJobModalOpen] = useState(false);
+  const [editingJob, setEditingJob] = useState<Job | null>(null);
   const [interviewApplication, setInterviewApplication] = useState<Application | null>(null);
 
   // Toast
@@ -242,15 +245,19 @@ export function App() {
         setApplications(res.data);
         setResumes([]);
       } else if (activeUser.role === 'CANDIDATE') {
-        const [appsRes, resumesRes] = await Promise.all([
+        const [appsRes, resumesRes, savedRes] = await Promise.all([
           api.getMyApplications(),
-          api.getMyResumes()
+          api.getMyResumes(),
+          api.getSavedJobs().catch(() => ({ data: [] }))
         ]);
         if (!Array.isArray(appsRes.data) || !Array.isArray(resumesRes.data)) {
           throw new Error('The server returned invalid application or resume data.');
         }
         setApplications(appsRes.data);
         setResumes(resumesRes.data);
+        if (Array.isArray(savedRes.data)) {
+          setSavedJobIds(savedRes.data.map((j: any) => j.id));
+        }
       }
     } catch (error: any) {
       showToast(error?.response?.data?.message || error?.response?.data?.error || error?.message ||
@@ -288,29 +295,25 @@ export function App() {
       loadApplicationsAndResumes();
     }
 
-    // Load active jobs: Fetch real jobs from backend API + merge local custom jobs
+    // Load active approved jobs from backend API (no stale localStorage ghost jobs)
+    localStorage.removeItem('hiresmart_custom_jobs');
     const loadAllJobs = async () => {
-      let combinedJobs: Job[] = [];
       try {
         const res = await api.getJobs();
-        if (res.data && Array.isArray(res.data) && res.data.length > 0) {
-          combinedJobs = res.data;
+        if (res.data && Array.isArray(res.data)) {
+          setJobs(
+            res.data.map((j: any) => ({
+              ...j,
+              companyName: j.company?.name || j.companyName || 'Hiring Organization',
+              approvalStatus: j.approvalStatus || 'APPROVED',
+              status: j.status || 'ACTIVE',
+              requiredSkills: Array.isArray(j.requiredSkills) ? j.requiredSkills : []
+            }))
+          );
         }
       } catch (e) {
         console.warn("Could not fetch remote jobs:", e);
       }
-
-      try {
-        const localJobs: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
-        if (localJobs.length > 0) {
-          const map = new Map<number, Job>();
-          combinedJobs.forEach(j => map.set(j.id, j));
-          localJobs.forEach(j => map.set(j.id, j));
-          combinedJobs = Array.from(map.values());
-        }
-      } catch {}
-
-      setJobs(combinedJobs);
     };
 
     loadAllJobs();
@@ -321,11 +324,12 @@ export function App() {
     if (currentUser?.role === 'ADMIN') {
       const fetchAdminData = async () => {
         try {
-          const [pendingRes, allRes, usersRes, companiesRes] = await Promise.allSettled([
+          const [pendingRes, allRes, usersRes, companiesRes, statsRes] = await Promise.allSettled([
             api.getAdminPendingJobs(),
             api.getAdminAllJobs(),
             api.getAdminUsers(),
-            api.getAdminCompanies()
+            api.getAdminCompanies(),
+            api.getAdminDashboard()
           ]);
           // Detect stale/fake local token (401/403 from backend)
           const anyAuthError = [pendingRes, allRes, usersRes, companiesRes].some(
@@ -386,6 +390,10 @@ export function App() {
 
           if (companiesRes.status === 'fulfilled' && Array.isArray(companiesRes.value.data)) {
             setCompanies(companiesRes.value.data);
+          }
+
+          if (statsRes.status === 'fulfilled' && statsRes.value.data) {
+            setAdminStats(statsRes.value.data);
           }
         } catch (err) {
           console.warn("Could not fetch admin dashboard data:", err);
@@ -991,31 +999,82 @@ export function App() {
     }
   };
 
+  const handleToggleSaveJob = async (job: Job) => {
+    if (!currentUser || currentUser.role !== 'CANDIDATE') {
+      showToast('Sign in as a job seeker to save jobs.', 'info');
+      return;
+    }
+    const alreadySaved = savedJobIds.includes(job.id);
+    try {
+      if (alreadySaved) {
+        await api.unsaveJob(job.id);
+        setSavedJobIds(prev => prev.filter(id => id !== job.id));
+        showToast(`Removed "${job.title}" from saved jobs.`, 'info');
+      } else {
+        await api.saveJob(job.id);
+        setSavedJobIds(prev => [job.id, ...prev.filter(id => id !== job.id)]);
+        showToast(`Saved "${job.title}".`);
+      }
+    } catch (e: any) {
+      showToast(e?.response?.data?.message || e?.response?.data?.error || 'Could not update saved job.', 'error');
+    }
+  };
+
+  const handleCloseJob = async (job: Job) => {
+    try {
+      const res = await api.closeJob(job.id);
+      const updated = res.data;
+      setJobs(prev => prev.map(j => j.id === job.id ? { ...j, ...updated, status: 'CLOSED' as const } : j));
+      showToast(`Closed "${job.title}".`);
+    } catch (e: any) {
+      showToast(e?.response?.data?.message || e?.response?.data?.error || 'Could not close job.', 'error');
+    }
+  };
+
+  const handleToggleUserStatus = async (uid: number, currentStatus: string) => {
+    const targetStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    try {
+      await api.updateUserStatus(uid, targetStatus);
+      setAdminUsers(prev => prev.map(u => u.id === uid ? { ...u, status: targetStatus as User['status'] } : u));
+      showToast(`User account ${targetStatus === 'ACTIVE' ? 'activated' : 'deactivated'}.`);
+    } catch (e: any) {
+      showToast(e?.response?.data?.message || e?.response?.data?.error || 'Could not update user status.', 'error');
+    }
+  };
+
   const handleApproveJob = async (jobId: number) => {
     try {
       await api.approveJob(jobId);
-      setJobs(prev => prev.map(j => j.id === jobId ? { ...j, approvalStatus: 'APPROVED' as const, status: 'ACTIVE' as const } : j));
+      setJobs(prev => prev.map(j => j.id === jobId ? { ...j, approvalStatus: 'APPROVED' as const, status: 'ACTIVE' as const, rejectionReason: undefined } : j));
       setAdminPendingJobs(prev => prev.filter(j => j.id !== jobId));
-      const currentStored: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
-      const updated = currentStored.map(j => j.id === jobId ? { ...j, approvalStatus: 'APPROVED' as const, status: 'ACTIVE' as const } : j);
-      localStorage.setItem('hiresmart_custom_jobs', JSON.stringify(updated));
+      api.getAdminDashboard().then(r => setAdminStats(r.data)).catch(() => {});
       showToast('Job vacancy approved and published.');
     } catch (e: any) {
       showToast(e?.response?.data?.error || e?.response?.data?.message || 'Could not approve the job. Please try again.', 'error');
     }
   };
 
-  const handleRejectJob = async (jobId: number) => {
+  const handleRejectJob = async (jobId: number, reason?: string) => {
     try {
-      await api.rejectJob(jobId);
-      setJobs(prev => prev.map(j => j.id === jobId ? { ...j, approvalStatus: 'REJECTED' as const, status: 'REJECTED' as const } : j));
+      await api.rejectJob(jobId, reason);
+      setJobs(prev => prev.map(j => j.id === jobId ? { ...j, approvalStatus: 'REJECTED' as const, status: 'REJECTED' as const, rejectionReason: reason } : j));
       setAdminPendingJobs(prev => prev.filter(j => j.id !== jobId));
-      const currentStored: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
-      const updated = currentStored.map(j => j.id === jobId ? { ...j, approvalStatus: 'REJECTED' as const, status: 'REJECTED' as const } : j);
-      localStorage.setItem('hiresmart_custom_jobs', JSON.stringify(updated));
+      api.getAdminDashboard().then(r => setAdminStats(r.data)).catch(() => {});
       showToast('Job vacancy rejected.');
     } catch (e: any) {
       showToast(e?.response?.data?.error || e?.response?.data?.message || 'Could not reject the job. Please try again.', 'error');
+    }
+  };
+
+  const handleSuspendJob = async (jobId: number, reason?: string) => {
+    try {
+      await api.suspendJob(jobId, reason);
+      setJobs(prev => prev.map(j => j.id === jobId ? { ...j, approvalStatus: 'REJECTED' as const, status: 'SUSPENDED' as const, rejectionReason: reason } : j));
+      setAdminPendingJobs(prev => prev.filter(j => j.id !== jobId));
+      api.getAdminDashboard().then(r => setAdminStats(r.data)).catch(() => {});
+      showToast('Job vacancy suspended.');
+    } catch (e: any) {
+      showToast(e?.response?.data?.error || e?.response?.data?.message || 'Could not suspend the job. Please try again.', 'error');
     }
   };
 
@@ -1093,6 +1152,9 @@ export function App() {
                     jobs={approvedJobs}
                     resumes={resumes}
                     currentUserRole={currentUser.role}
+                    savedJobIds={savedJobIds}
+                    recommendedSkills={analysis?.matchedSkills || []}
+                    onToggleSaveJob={handleToggleSaveJob}
                     onApply={handleApply}
                     onOpenUpload={() => setIsUploadModalOpen(true)}
                   />
@@ -1102,6 +1164,7 @@ export function App() {
                     applications={applications}
                     resumes={resumes}
                     jobs={approvedJobs}
+                    savedJobsCount={savedJobIds.length}
                     currentUser={currentUser}
                     onOpenUpload={() => setIsUploadModalOpen(true)}
                     onOpenMockInterview={() => setActiveTab('ai-interview')}
@@ -1153,6 +1216,11 @@ export function App() {
                       jobs={jobs}
                       resumes={resumes}
                       currentUserRole="RECRUITER"
+                      onEditJob={(job) => {
+                        setEditingJob(job);
+                        setIsCreateJobModalOpen(true);
+                      }}
+                      onCloseJob={handleCloseJob}
                       onApply={async () => {
                         throw new Error('Only candidate accounts can apply to jobs.');
                       }}
@@ -1172,12 +1240,12 @@ export function App() {
                     companies={companies}
                     jobs={jobs}
                     pendingJobs={adminPendingJobs}
+                    adminStats={adminStats}
                     onRefreshPendingJobs={refreshAdminPendingJobs}
-                    onToggleUserStatus={(uid, status) => {
-                      showToast(`User status updated to ${status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}`);
-                    }}
+                    onToggleUserStatus={handleToggleUserStatus}
                     onApproveJob={handleApproveJob}
                     onRejectJob={handleRejectJob}
+                    onSuspendJob={handleSuspendJob}
                   />
                 )}
               </>
@@ -1246,44 +1314,58 @@ export function App() {
 
         <CreateJobModal
           isOpen={isCreateJobModalOpen}
-          onClose={() => setIsCreateJobModalOpen(false)}
+          editingJob={editingJob}
+          onClose={() => {
+            setIsCreateJobModalOpen(false);
+            setEditingJob(null);
+          }}
           onJobCreated={async (newJob) => {
-            const pendingJob: Job = { ...newJob, approvalStatus: 'PENDING_APPROVAL', status: 'PENDING' };
-            setJobs(prev => [pendingJob, ...prev.filter(j => j.id !== pendingJob.id)]);
+            const payload = {
+              title: newJob.title,
+              department: newJob.department,
+              description: newJob.description,
+              location: newJob.location,
+              companyName: newJob.companyName,
+              employmentType: newJob.employmentType,
+              experienceLevel: newJob.experienceLevel,
+              minSalary: newJob.minSalary,
+              maxSalary: newJob.maxSalary,
+              vacanciesCount: newJob.vacanciesCount || 1,
+              requiredSkills: newJob.requiredSkills
+            };
             try {
-              const currentStored: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
-              const updated = [pendingJob, ...currentStored.filter(j => j.id !== pendingJob.id && j.title !== pendingJob.title)];
-              localStorage.setItem('hiresmart_custom_jobs', JSON.stringify(updated));
-            } catch { }
-            try {
-              const res = await api.createJob({
-                title: newJob.title,
-                department: newJob.department,
-                description: newJob.description,
-                location: newJob.location,
-                companyName: newJob.companyName,
-                employmentType: newJob.employmentType,
-                experienceLevel: newJob.experienceLevel,
-                minSalary: newJob.minSalary,
-                maxSalary: newJob.maxSalary,
-                vacanciesCount: newJob.vacanciesCount || 1,
-                requiredSkills: newJob.requiredSkills
-              });
-              if (res.data && res.data.id) {
-                // Replace temp local job with real backend ID so admin can approve it
-                const backendSavedJob: Job = { ...pendingJob, id: res.data.id };
-                setJobs(prev => [backendSavedJob, ...prev.filter(j => j.id !== pendingJob.id)]);
-                try {
-                  const currentStored: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
-                  const updated = [backendSavedJob, ...currentStored.filter(j => j.id !== pendingJob.id && j.id !== backendSavedJob.id)];
-                  localStorage.setItem('hiresmart_custom_jobs', JSON.stringify(updated));
-                } catch { }
-                showToast(`✅ "${newJob.title}" (${newJob.vacanciesCount || 1} openings) saved to database! Admin will review and approve.`);
+              if (editingJob) {
+                const res = await api.updateJob(editingJob.id, payload);
+                const saved = res.data;
+                setJobs(prev => prev.map(j => j.id === editingJob.id ? {
+                  ...j,
+                  ...saved,
+                  companyName: saved.company?.name || saved.companyName || newJob.companyName,
+                  approvalStatus: saved.approvalStatus || 'PENDING_APPROVAL',
+                  status: saved.status || 'PENDING'
+                } : j));
+                showToast(`Updated "${newJob.title}". Re-submitted for Admin approval.`);
+              } else {
+                const res = await api.createJob(payload);
+                const saved = res.data;
+                if (!saved?.id) {
+                  throw new Error('Server did not return a created job ID.');
+                }
+                const backendSavedJob: Job = {
+                  ...newJob,
+                  ...saved,
+                  id: saved.id,
+                  companyName: saved.company?.name || saved.companyName || newJob.companyName,
+                  approvalStatus: saved.approvalStatus || 'PENDING_APPROVAL',
+                  status: saved.status || 'PENDING'
+                };
+                setJobs(prev => [backendSavedJob, ...prev.filter(j => j.id !== backendSavedJob.id)]);
+                showToast(`"${newJob.title}" (${newJob.vacanciesCount || 1} openings) submitted! Pending Admin approval.`);
               }
             } catch (e: any) {
-              const errMsg = e?.response?.data?.message || e?.message || 'Network error';
-              console.warn("Backend job save failed:", errMsg);
-              showToast(`⚠️ Job posted locally only — backend error: ${errMsg}. Please try again.`);
+              const errMsg = e?.response?.data?.error || e?.response?.data?.message || e?.message || 'Network error';
+              showToast(`Could not save job: ${errMsg}`, 'error');
+              throw e;
             }
           }}
         />

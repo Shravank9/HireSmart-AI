@@ -133,11 +133,17 @@ export const api = {
     return apiClient.post('/auth/resend-otp', { email: data, purpose: purpose || 'REGISTRATION' });
   },
 
-  // Jobs
-  getJobs: (search?: string) => apiClient.get<Job[]>('/jobs', { params: { search } }),
+  // Jobs & Saved Jobs
+  getJobs: (params?: string | { search?: string; location?: string; employmentType?: string; experienceLevel?: string; minSalary?: number; skill?: string }) =>
+    apiClient.get<Job[]>('/jobs', { params: typeof params === 'string' ? { search: params } : params }),
   getJobById: (id: number) => apiClient.get<Job>(`/jobs/${id}`),
   getRecruiterJobs: () => apiClient.get<Job[]>('/recruiter/jobs'),
   createJob: (data: any) => apiClient.post<Job>('/jobs', data),
+  updateJob: (id: number, data: any) => apiClient.put<Job>(`/jobs/${id}`, data),
+  closeJob: (id: number) => apiClient.put<Job>(`/jobs/${id}/close`),
+  getSavedJobs: () => apiClient.get<Job[]>('/saved-jobs'),
+  saveJob: (jobId: number) => apiClient.post(`/saved-jobs/${jobId}`),
+  unsaveJob: (jobId: number) => apiClient.delete(`/saved-jobs/${jobId}`),
 
   // Resumes & Cloudflare R2
   uploadResume: (file: File) => {
@@ -181,6 +187,7 @@ export const api = {
   updateUserStatus: (id: number, status: string) => apiClient.put(`/admin/users/${id}/status`, { status }),
   approveJob: (id: number) => apiClient.put(`/admin/jobs/${id}/approve`),
   rejectJob: (id: number, reason?: string) => apiClient.put(`/admin/jobs/${id}/reject`, { reason }),
+  suspendJob: (id: number, reason?: string) => apiClient.put(`/admin/jobs/${id}/suspend`, { reason }),
 
   getCandidateProfile: () => apiClient.get<CandidateProfile>('/candidate/profile'),
   updateCandidateProfile: (data: CandidateProfileUpdate) => apiClient.put<CandidateProfile>('/candidate/profile', data),
