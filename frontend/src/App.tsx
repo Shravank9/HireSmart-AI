@@ -258,6 +258,13 @@ export function App() {
         if (Array.isArray(savedRes.data)) {
           setSavedJobIds(savedRes.data.map((j: any) => j.id));
         }
+        if (resumesRes.data.length > 0) {
+          api.getResumeAnalysis(resumesRes.data[0].id)
+            .then(anaRes => {
+              if (anaRes.data) setAnalysis(anaRes.data);
+            })
+            .catch(() => {});
+        }
       }
     } catch (error: any) {
       showToast(error?.response?.data?.message || error?.response?.data?.error || error?.message ||
@@ -1176,6 +1183,39 @@ export function App() {
                 {activeTab === 'ai-resume' && (
                   <AiResumeAnalysisView
                     analysis={analysis}
+                    resumes={resumes}
+                    onSelectResumeAnalysis={async (res) => {
+                      try {
+                        const { data } = await api.getResumeAnalysis(res.id);
+                        setAnalysis(data);
+                        showToast(`Loaded ATS analysis for "${res.originalFilename}".`);
+                      } catch (e: any) {
+                        showToast(e?.response?.data?.message || 'Could not load resume analysis.', 'error');
+                      }
+                    }}
+                    onReplaceResume={async (resumeId, file) => {
+                      try {
+                        const { data } = await api.replaceResume(resumeId, file);
+                        if (data.resume) {
+                          setResumes(prev => prev.map(r => r.id === resumeId ? data.resume : r));
+                        }
+                        if (data.analysis) {
+                          setAnalysis(data.analysis);
+                        }
+                        showToast('Resume replaced & re-analyzed!');
+                      } catch (e: any) {
+                        showToast(e?.response?.data?.message || e?.response?.data?.error || 'Could not replace resume.', 'error');
+                      }
+                    }}
+                    onDeleteResume={async (resumeId) => {
+                      try {
+                        await api.deleteResume(resumeId);
+                        setResumes(prev => prev.filter(r => r.id !== resumeId));
+                        showToast('Resume deleted.');
+                      } catch (e: any) {
+                        showToast(e?.response?.data?.message || e?.response?.data?.error || 'Could not delete resume.', 'error');
+                      }
+                    }}
                     onOpenImprovementModal={() => setIsImprovementModalOpen(true)}
                     onOpenUpload={() => setIsUploadModalOpen(true)}
                   />

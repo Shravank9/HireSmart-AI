@@ -150,6 +150,27 @@ export interface ResumeAnalysis {
   gapsMissingInfo: string[];
   suggestedImprovements: string[];
   potentialJobRoles: string[];
+  atsScore?: number;
+  atsScoreBreakdown?: {
+    contactAndHeader?: number;
+    sectionCompleteness?: number;
+    skillsDensity?: number;
+    impactAndReadability?: number;
+  };
+  missingSections?: string[];
+  atsDisclaimer?: string;
+}
+
+export interface JobMatchResult {
+  overallScore: number;
+  skillsScore: number;
+  experienceScore: number;
+  projectsScore: number;
+  educationScore: number;
+  matchedSkills: string[];
+  missingSkills: string[];
+  explanation: string;
+  recommendation: string;
 }
 
 export interface Application {

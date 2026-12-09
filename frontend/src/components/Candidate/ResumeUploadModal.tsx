@@ -56,7 +56,11 @@ export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
         strengths: data.analysis.strengths ?? [],
         gapsMissingInfo: data.analysis.gapsMissingInfo ?? [],
         suggestedImprovements: data.analysis.suggestedImprovements ?? [],
-        potentialJobRoles: data.analysis.potentialJobRoles ?? []
+        potentialJobRoles: data.analysis.potentialJobRoles ?? [],
+        atsScore: data.analysis.atsScore,
+        atsScoreBreakdown: data.analysis.atsScoreBreakdown,
+        missingSections: data.analysis.missingSections ?? [],
+        atsDisclaimer: data.analysis.atsDisclaimer
       };
 
       onUploadSuccess(data.resume, analysis);

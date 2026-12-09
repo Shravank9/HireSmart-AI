@@ -20,7 +20,7 @@ import {
   PowerOff,
   SlidersHorizontal
 } from 'lucide-react';
-import { Job, Resume } from '../../types';
+import { Job, Resume, JobMatchResult } from '../../types';
 import { api } from '../../services/api';
 import { formatSalaryInr } from '../../utils/currency';
 
@@ -58,6 +58,8 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
   const [viewMode, setViewMode] = useState<'all' | 'recommended' | 'saved'>('all');
   const [recruiterStatusTab, setRecruiterStatusTab] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'CLOSED'>('ALL');
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [jobMatch, setJobMatch] = useState<JobMatchResult | null>(null);
+  const [isMatchingJob, setIsMatchingJob] = useState(false);
   const [selectedResumeId, setSelectedResumeId] = useState<number>(resumes[0]?.id || 1);
   const [hasApplied, setHasApplied] = useState(false);
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
@@ -72,6 +74,32 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
       setSelectedResumeId(resumes[0].id);
     }
   }, [attachedResume, resumes, selectedResumeId]);
+
+  useEffect(() => {
+    if (!selectedJob || currentUserRole !== 'CANDIDATE' || resumes.length === 0) {
+      setJobMatch(null);
+      return;
+    }
+    let cancelled = false;
+    setIsMatchingJob(true);
+    setJobMatch(null);
+    const activeResume = resumes.find(r => r.id === selectedResumeId) || resumes[0];
+    api.matchJob(activeResume.candidateId, selectedJob.id)
+      .then((res) => {
+        if (!cancelled && res.data) {
+          setJobMatch(res.data as JobMatchResult);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setJobMatch(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsMatchingJob(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedJob, currentUserRole, resumes, selectedResumeId]);
 
   const ALL_SKILLS = ['All', 'Java', 'Python', 'React.js', 'Spring Boot', 'Node.js', 'SQL', 'AWS', 'Docker', 'Microservices'];
 
@@ -623,6 +651,58 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
                   ))}
                 </div>
               </div>
+
+              {currentUserRole === 'CANDIDATE' && resumes.length > 0 && (
+                <div className="p-4 rounded-xl bg-purple-50/60 border border-purple-200 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#4338CA] uppercase tracking-wider flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" /> Job Match Score
+                    </span>
+                    {isMatchingJob ? (
+                      <span className="text-xs text-slate-500">Calculating match...</span>
+                    ) : jobMatch ? (
+                      <span className="px-2.5 py-0.5 rounded-full bg-white border border-purple-200 text-[#4338CA] font-extrabold text-sm">
+                        {Math.round(jobMatch.overallScore)} / 100
+                      </span>
+                    ) : null}
+                  </div>
+                  {jobMatch && (
+                    <>
+                      <div className="grid grid-cols-4 gap-2 text-[11px] text-center">
+                        <div className="bg-white rounded-lg p-1.5 border border-purple-100">
+                          <span className="text-slate-400 block">Skills</span>
+                          <strong className="text-slate-800">{Math.round(jobMatch.skillsScore)}%</strong>
+                        </div>
+                        <div className="bg-white rounded-lg p-1.5 border border-purple-100">
+                          <span className="text-slate-400 block">Exp</span>
+                          <strong className="text-slate-800">{Math.round(jobMatch.experienceScore)}%</strong>
+                        </div>
+                        <div className="bg-white rounded-lg p-1.5 border border-purple-100">
+                          <span className="text-slate-400 block">Projects</span>
+                          <strong className="text-slate-800">{Math.round(jobMatch.projectsScore)}%</strong>
+                        </div>
+                        <div className="bg-white rounded-lg p-1.5 border border-purple-100">
+                          <span className="text-slate-400 block">Edu</span>
+                          <strong className="text-slate-800">{Math.round(jobMatch.educationScore)}%</strong>
+                        </div>
+                      </div>
+                      {jobMatch.matchedSkills && jobMatch.matchedSkills.length > 0 && (
+                        <p className="text-xs text-emerald-700">
+                          <strong>Matched Skills:</strong> {jobMatch.matchedSkills.join(', ')}
+                        </p>
+                      )}
+                      {jobMatch.missingSkills && jobMatch.missingSkills.length > 0 && (
+                        <p className="text-xs text-amber-700">
+                          <strong>Missing Skills:</strong> {jobMatch.missingSkills.join(', ')}
+                        </p>
+                      )}
+                      {jobMatch.recommendation && (
+                        <p className="text-xs text-slate-600">{jobMatch.recommendation}</p>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
 
               {currentUserRole === 'CANDIDATE' && (
                 <>

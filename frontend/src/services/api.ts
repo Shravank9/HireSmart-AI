@@ -154,8 +154,17 @@ export const api = {
     });
   },
   getMyResumes: () => apiClient.get<Resume[]>('/resumes/my'),
-  downloadResume: (resumeId: number) =>
-    apiClient.get<Blob>(`/resumes/${resumeId}/download`, { responseType: 'blob' }),
+  getResumeAnalysis: (resumeId: number) => apiClient.get<ResumeAnalysis>(`/resumes/${resumeId}/analysis`),
+  replaceResume: (resumeId: number, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.put(`/resumes/${resumeId}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  deleteResume: (resumeId: number) => apiClient.delete(`/resumes/${resumeId}`),
+  downloadResume: (resumeId: number, inline = false) =>
+    apiClient.get<Blob>(`/resumes/${resumeId}/download`, { params: { inline }, responseType: 'blob' }),
 
   // Applications
   applyForJob: (jobId: number, resumeId: number, consentToShareResume: boolean) =>
