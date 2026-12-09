@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { AlertTriangle, Flag, Heart, Loader2, MessageSquare, Plus, RefreshCw, Send, ShieldCheck, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Flag, Heart, ImagePlus, Loader2, MessageSquare, Plus, RefreshCw, Send, ShieldCheck, Trash2, X } from 'lucide-react';
 import { CommunityComment, CommunityPost, CommunityReport, User } from '../types';
 import { api } from '../services/api';
 
@@ -24,6 +24,35 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
 
 const formatDate = (date: string) => new Date(date).toLocaleString();
 
+const CommunityPostMedia: React.FC<{ postId: number }> = ({ postId }) => {
+  const [source, setSource] = useState('');
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl = '';
+    api.getCommunityMedia(postId).then((response) => {
+      objectUrl = URL.createObjectURL(response.data);
+      if (active) setSource(objectUrl);
+      else URL.revokeObjectURL(objectUrl);
+    }).catch(() => {
+      if (active) setHasError(true);
+    });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [postId]);
+
+  if (hasError) {
+    return <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">Image is unavailable.</p>;
+  }
+  if (!source) {
+    return <div className="mt-4 h-48 animate-pulse rounded-xl bg-slate-100" aria-label="Loading image" />;
+  }
+  return <img src={source} alt="Community post attachment" className="mt-4 max-h-[28rem] w-full rounded-xl border border-slate-100 object-contain" />;
+};
+
 export const CommunityView: React.FC<CommunityViewProps> = ({ currentUser }) => {
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [comments, setComments] = useState<Record<number, CommunityComment[]>>({});
@@ -31,6 +60,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({ currentUser }) => 
   const [reports, setReports] = useState<CommunityReport[]>([]);
   const [showModeration, setShowModeration] = useState(false);
   const [content, setContent] = useState('');
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [category, setCategory] = useState<CommunityPost['category']>('DISCUSSION');
   const [commentDrafts, setCommentDrafts] = useState<Record<number, string>>({});
   const [reportingPostId, setReportingPostId] = useState<number | null>(null);
@@ -91,10 +121,11 @@ export const CommunityView: React.FC<CommunityViewProps> = ({ currentUser }) => 
         setPosts((previous) => previous.map((post) => post.id === editingPostId ? response.data : post));
         setEditingPostId(null);
       } else {
-        const response = await api.createCommunityPost(content, category);
+        const response = await api.createCommunityPost(content, category, mediaFile);
         setPosts((previous) => [response.data, ...previous]);
       }
       setContent('');
+      setMediaFile(null);
       setCategory('DISCUSSION');
     } catch (error: unknown) {
       setErrorMessage(getErrorMessage(error, 'Could not save your post.'));
@@ -195,6 +226,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({ currentUser }) => 
     setEditingPostId(post.id);
     setContent(post.content);
     setCategory(post.category);
+    setMediaFile(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -241,6 +273,34 @@ export const CommunityView: React.FC<CommunityViewProps> = ({ currentUser }) => 
             placeholder="Ask a question or share something useful with the community..."
             className="w-full resize-y rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
           />
+          {editingPostId === null && (
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                <ImagePlus className="h-4 w-4 text-blue-600" />
+                Add image
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] || null;
+                    if (file && (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024)) {
+                      setErrorMessage('Choose a JPEG, PNG, or WebP image that is 5 MB or smaller.');
+                      setMediaFile(null);
+                      event.target.value = '';
+                      return;
+                    }
+                    setErrorMessage('');
+                    setMediaFile(file);
+                  }}
+                />
+              </label>
+              {mediaFile && (
+                <span className="max-w-[16rem] truncate text-xs text-slate-500">{mediaFile.name}</span>
+              )}
+              <span className="text-xs text-slate-400">JPEG, PNG, or WebP · up to 5 MB</span>
+            </div>
+          )}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <select
               value={category}
@@ -252,7 +312,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({ currentUser }) => 
             </select>
             <div className="flex items-center gap-2">
               {editingPostId !== null && (
-                <button type="button" onClick={() => { setEditingPostId(null); setContent(''); }} className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100">
+                <button type="button" onClick={() => { setEditingPostId(null); setContent(''); setMediaFile(null); }} className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100">
                   Cancel
                 </button>
               )}
@@ -307,7 +367,8 @@ export const CommunityView: React.FC<CommunityViewProps> = ({ currentUser }) => 
             </div>
           ) : posts.map((post) => {
             const isOwner = post.authorId === currentUser.id;
-            const canRemove = isOwner || isAdmin;
+            const isPublished = post.status === 'PUBLISHED';
+            const canRemove = isPublished && (isOwner || isAdmin);
             return (
               <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-3">
@@ -331,19 +392,22 @@ export const CommunityView: React.FC<CommunityViewProps> = ({ currentUser }) => 
                 </div>
                 {post.status !== 'PUBLISHED' && <p className="mt-3 text-xs font-semibold text-red-600">This post has been removed.</p>}
                 <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-700">{post.content}</p>
-                <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3">
-                  <button type="button" onClick={() => void toggleLike(post)} className={`flex items-center gap-1.5 text-sm font-semibold ${post.likedByMe ? 'text-rose-600' : 'text-slate-500 hover:text-rose-600'}`}>
-                    <Heart className={`h-4 w-4 ${post.likedByMe ? 'fill-current' : ''}`} /> {post.likeCount}
-                  </button>
-                  <button type="button" onClick={() => void toggleComments(post.id)} className="flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-blue-700">
-                    <MessageSquare className="h-4 w-4" /> {post.commentCount} comments
-                  </button>
-                  {!isOwner && (
-                    <button type="button" onClick={() => setReportingPostId(reportingPostId === post.id ? null : post.id)} className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-amber-700">
-                      <Flag className="h-3.5 w-3.5" /> Report
+                {post.mediaUrl && <CommunityPostMedia postId={post.id} />}
+                {isPublished && (
+                  <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3">
+                    <button type="button" onClick={() => void toggleLike(post)} className={`flex items-center gap-1.5 text-sm font-semibold ${post.likedByMe ? 'text-rose-600' : 'text-slate-500 hover:text-rose-600'}`}>
+                      <Heart className={`h-4 w-4 ${post.likedByMe ? 'fill-current' : ''}`} /> {post.likeCount}
                     </button>
-                  )}
-                </div>
+                    <button type="button" onClick={() => void toggleComments(post.id)} className="flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-blue-700">
+                      <MessageSquare className="h-4 w-4" /> {post.commentCount} comments
+                    </button>
+                    {!isOwner && (
+                      <button type="button" onClick={() => setReportingPostId(reportingPostId === post.id ? null : post.id)} className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-amber-700">
+                        <Flag className="h-3.5 w-3.5" /> Report
+                      </button>
+                    )}
+                  </div>
+                )}
                 {reportingPostId === post.id && (
                   <form onSubmit={(event) => void submitReport(event, post.id)} className="mt-3 rounded-xl border border-amber-200 bg-amber-50/50 p-3">
                     <div className="flex items-center justify-between">

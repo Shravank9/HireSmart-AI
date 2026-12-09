@@ -338,6 +338,8 @@ CREATE TABLE community_posts (
     content TEXT NOT NULL,
     category VARCHAR(40) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED',
+    media_key VARCHAR(500),
+    media_content_type VARCHAR(100),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_community_post_author FOREIGN KEY (author_id) REFERENCES users (id) ON DELETE CASCADE,

@@ -78,10 +78,12 @@ HireSmart AI is backed by 15 normalized tables with foreign keys and multi-tenan
 13. `interview_reports`: AI evaluation scores (Technical, Clarity, Relevance, Overall).
 14. `application_status_history`: Audit trail of applicant stage changes.
 15. `audit_logs`: Enterprise security activity logging.
-16. `community_posts`: User-authored career and job-search discussions.
+16. `community_posts`: User-authored career and job-search discussions, with private R2 image attachments.
 17. `community_comments`: Comments on published community posts.
 18. `community_post_likes`: Unique user likes for community posts.
 19. `community_post_reports`: User reports and their admin moderation state.
+
+Community image uploads accept JPEG, PNG, and WebP files up to 5 MB and require the R2 credentials configured above. Images are served through an authenticated API route; they are not made publicly addressable.
 
 *Complete DDL schema: [`database/schema.sql`](file:///c:/Users/shrav/OneDrive/Desktop/ai%20recruitment/database/schema.sql)*  
 *Seed data: [`database/seed.sql`](file:///c:/Users/shrav/OneDrive/Desktop/ai%20recruitment/database/seed.sql)*  
@@ -144,7 +146,7 @@ To link your own Cloudflare R2 bucket:
    R2_PUBLIC_URL=https://pub-<your-r2-id>.r2.dev
    ```
 
-*(If Cloudflare R2 keys are omitted, HireSmart AI automatically utilizes a local disk fallback without failing).*
+Resume uploads use R2 when configured and otherwise fall back to Base64 data in MySQL. Community images require R2; uploads are rejected with a service-unavailable response when private object storage is not configured, and no local-disk fallback is used.
 
 ---
 

@@ -216,6 +216,7 @@ export interface CommunityPost {
   content: string;
   category: 'DISCUSSION' | 'CAREER_ADVICE' | 'INTERVIEW_TIPS' | 'JOB_SEARCH';
   status: string;
+  mediaUrl?: string | null;
   authorId: number;
   authorName: string;
   authorRole: UserRole;

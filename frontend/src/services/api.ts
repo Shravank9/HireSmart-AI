@@ -178,14 +178,26 @@ export const api = {
   // Community
   getCommunityPosts: (page = 0, size = 20) =>
     apiClient.get<CommunityPost[]>('/community/posts', { params: { page, size } }),
-  createCommunityPost: (content: string, category: CommunityPost['category']) =>
-    apiClient.post<CommunityPost>('/community/posts', { content, category }),
+  createCommunityPost: (content: string, category: CommunityPost['category'], media?: File | null) => {
+    if (media) {
+      const formData = new FormData();
+      formData.append('content', content);
+      formData.append('category', category);
+      formData.append('media', media);
+      return apiClient.post<CommunityPost>('/community/posts', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+    }
+    return apiClient.post<CommunityPost>('/community/posts', { content, category });
+  },
   updateCommunityPost: (id: number, content: string, category: CommunityPost['category']) =>
     apiClient.put<CommunityPost>(`/community/posts/${id}`, { content, category }),
   removeCommunityPost: (id: number) => apiClient.delete<void>(`/community/posts/${id}`),
   toggleCommunityLike: (id: number) => apiClient.post<CommunityPost>(`/community/posts/${id}/like`),
   getCommunityComments: (id: number) =>
     apiClient.get<CommunityComment[]>(`/community/posts/${id}/comments`),
+  getCommunityMedia: (id: number) =>
+    apiClient.get<Blob>(`/community/posts/${id}/media`, { responseType: 'blob' }),
   addCommunityComment: (id: number, content: string) =>
     apiClient.post<CommunityComment>(`/community/posts/${id}/comments`, { content }),
   reportCommunityPost: (id: number, reason: string, details?: string) =>
