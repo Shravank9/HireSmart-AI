@@ -20,6 +20,8 @@ interface AdminDashboardProps {
   users: User[];
   companies: Company[];
   jobs: Job[];
+  pendingJobs: Job[];
+  onRefreshPendingJobs: () => Promise<void>;
   onToggleUserStatus: (userId: number, currentStatus: string) => void;
   onApproveJob: (jobId: number) => void;
   onRejectJob: (jobId: number) => void;
@@ -29,20 +31,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   users,
   companies,
   jobs,
+  pendingJobs,
+  onRefreshPendingJobs,
   onToggleUserStatus,
   onApproveJob,
   onRejectJob
 }) => {
   const [activeAdminTab, setActiveAdminTab] = useState<'overview' | 'approvals' | 'users'>('overview');
   const [userSearch, setUserSearch] = useState('');
-
-  const pendingJobs = jobs.filter(j => 
-    (j.approvalStatus === 'PENDING_APPROVAL' || j.approvalStatus === 'PENDING' || j.status === 'PENDING') &&
-    j.approvalStatus !== 'APPROVED' &&
-    j.status !== 'ACTIVE' &&
-    j.approvalStatus !== 'REJECTED' &&
-    j.status !== 'REJECTED'
-  );
 
   const filteredUsers = users.filter(u => 
     u.fullName.toLowerCase().includes(userSearch.toLowerCase()) ||
@@ -353,9 +349,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <h3 className="text-base font-bold text-slate-900">Pending Job Approvals</h3>
               <p className="text-xs text-slate-500 mt-0.5">Approve vacancies posted by recruiters to publish them live for job seekers.</p>
             </div>
-            <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold border border-amber-200">
-              {pendingJobs.length} Pending
-            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void onRefreshPendingJobs()}
+                className="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Refresh
+              </button>
+              <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold border border-amber-200">
+                {pendingJobs.length} Pending
+              </span>
+            </div>
           </div>
           {pendingJobs.length === 0 ? (
             <div className="text-center py-12 text-slate-400 text-xs">

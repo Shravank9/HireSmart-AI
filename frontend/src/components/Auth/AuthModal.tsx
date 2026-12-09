@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   X,
-  ShieldCheck,
   Mail,
   Lock,
   User,
@@ -29,7 +28,7 @@ import {
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  defaultRole?: 'candidate' | 'recruiter' | 'admin';
+  defaultRole?: 'candidate' | 'recruiter';
   defaultMode?: 'login' | 'register';
   onLoginSuccess: (data: { token: string; user: any }) => void;
   onQuickDemoLogin: (role: UserRole) => void;
@@ -43,8 +42,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onLoginSuccess,
   onQuickDemoLogin
 }) => {
-  // Tabs: 'candidate' | 'recruiter' | 'admin'
-  const [selectedRole, setSelectedRole] = useState<'candidate' | 'recruiter' | 'admin'>(defaultRole);
+  const [selectedRole, setSelectedRole] = useState<'candidate' | 'recruiter'>(defaultRole);
   const [isRegisterMode, setIsRegisterMode] = useState(defaultMode === 'register');
 
   // Common Fields
@@ -111,7 +109,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setSuccessMsg('');
     setIsLoading(true);
 
-    const role = selectedRole === 'admin' ? 'ADMIN' : selectedRole === 'recruiter' ? 'RECRUITER' : 'CANDIDATE';
+    const role = selectedRole === 'recruiter' ? 'RECRUITER' : 'CANDIDATE';
 
     if (isRegisterMode) {
       // ---- STRICT DATA VALIDATIONS ----
@@ -476,7 +474,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           /* ============================================================ */
           <div>
             {/* Account Type Tabs */}
-            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-950 border border-slate-800 mb-5 text-xs font-bold">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-950 border border-slate-800 mb-5 text-xs font-bold">
               <button type="button" onClick={() => setSelectedRole('candidate')}
                 className={`py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all ${selectedRole === 'candidate' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
                   }`}>
@@ -487,28 +485,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   }`}>
                 <Briefcase className="w-3.5 h-3.5" /> Recruiter
               </button>
-              <button type="button" onClick={() => { setSelectedRole('admin'); setIsRegisterMode(false); }}
-                className={`py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all ${selectedRole === 'admin' ? 'bg-pink-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
-                  }`}>
-                <ShieldCheck className="w-3.5 h-3.5" /> Admin
-              </button>
             </div>
 
-            {/* Login vs Register Toggle (Not shown for Admin) */}
-            {selectedRole !== 'admin' && (
-              <div className="flex justify-center gap-4 mb-4 text-xs font-bold">
-                <button type="button" onClick={() => { setIsRegisterMode(false); setErrorMsg(''); setSuccessMsg(''); }}
-                  className={`pb-1 border-b-2 transition-all ${!isRegisterMode ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500'
-                    }`}>
-                  Sign In to Account
-                </button>
-                <button type="button" onClick={() => { setIsRegisterMode(true); setErrorMsg(''); setSuccessMsg(''); }}
-                  className={`pb-1 border-b-2 transition-all ${isRegisterMode ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500'
-                    }`}>
-                  Create New Account
-                </button>
-              </div>
-            )}
+            <div className="flex justify-center gap-4 mb-4 text-xs font-bold">
+              <button type="button" onClick={() => { setIsRegisterMode(false); setErrorMsg(''); setSuccessMsg(''); }}
+                className={`pb-1 border-b-2 transition-all ${!isRegisterMode ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500'
+                  }`}>
+                Sign In to Account
+              </button>
+              <button type="button" onClick={() => { setIsRegisterMode(true); setErrorMsg(''); setSuccessMsg(''); }}
+                className={`pb-1 border-b-2 transition-all ${isRegisterMode ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500'
+                  }`}>
+                Create New Account
+              </button>
+            </div>
 
             <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
 
@@ -676,7 +666,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                   <input
                     type="email" required
-                    placeholder={selectedRole === 'admin' ? 'hiresmartai22@gmail.com' : (selectedRole === 'recruiter' ? 'recruiter@company.com' : 'candidate@email.com')}
+                    placeholder={selectedRole === 'recruiter' ? 'recruiter@company.com' : 'candidate@email.com'}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -704,12 +694,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 )}
               </div>
 
-              {selectedRole === 'admin' && (
-                <div className="p-3 rounded-xl bg-pink-950/30 border border-pink-500/20 text-pink-300 text-[11px]">
-                  🔒 <strong>SuperAdmin Portal:</strong> Use verified master credentials to review recruiters, approve job vacancies, and manage platform security.
-                </div>
-              )}
-
               <button
                 type="submit"
                 disabled={isLoading}
@@ -719,7 +703,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <span>
                   {isRegisterMode
                     ? `Register as ${selectedRole === 'recruiter' ? 'Recruiter' : 'Job Seeker'}`
-                    : `Sign In as ${selectedRole === 'admin' ? 'SuperAdmin' : (selectedRole === 'recruiter' ? 'Recruiter' : 'Job Seeker')}`}
+                    : `Sign In as ${selectedRole === 'recruiter' ? 'Recruiter' : 'Job Seeker'}`}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>

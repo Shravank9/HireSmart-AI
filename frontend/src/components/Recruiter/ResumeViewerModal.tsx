@@ -24,6 +24,7 @@ import {
   Layers
 } from 'lucide-react';
 import { Application } from '../../types';
+import { api } from '../../services/api';
 
 interface ResumeViewerModalProps {
   isOpen: boolean;
@@ -46,6 +47,49 @@ export const ResumeViewerModal: React.FC<ResumeViewerModalProps> = ({
 }) => {
   const [zoomLevel, setZoomLevel] = useState(100);
   const [activeViewTab, setActiveViewTab] = useState<'ATS_VIEW' | 'PDF_VIEW'>('ATS_VIEW');
+  const [resumeObjectUrl, setResumeObjectUrl] = useState('');
+  const [resumeLoadError, setResumeLoadError] = useState('');
+  const [isResumeLoading, setIsResumeLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || !application) {
+      setResumeObjectUrl('');
+      setResumeLoadError('');
+      setIsResumeLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    let objectUrl: string | undefined;
+    setResumeObjectUrl('');
+    setResumeLoadError('');
+    setIsResumeLoading(true);
+    if (!application.resumeId) {
+      setResumeLoadError('No resume document is attached to this application.');
+      setIsResumeLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    api.downloadResume(application.resumeId)
+      .then(({ data }) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(data);
+        setResumeObjectUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setResumeLoadError('The resume could not be loaded. Check your access and try again.');
+      })
+      .finally(() => {
+        if (!cancelled) setIsResumeLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [isOpen, application?.resumeId]);
 
   // Find index of current application in all applications list
   const currentIndex = application && allApplications.length > 0 
@@ -90,27 +134,17 @@ export const ResumeViewerModal: React.FC<ResumeViewerModalProps> = ({
   const candidateName = application.candidateName || 'Candidate';
   const roleTitle = application.jobTitle || 'Applied Role';
   const matchScore = application.matchScore ? Math.round(application.matchScore) : 88;
-  const storageUrl = application.resumeStorageUrl || 
-    localStorage.getItem(`hiresmart_resume_file_${application.resumeId}`) ||
-    localStorage.getItem('hiresmart_latest_resume_url') ||
-    '';
-
-  const hasPdfDocument = storageUrl && (storageUrl.startsWith('data:') || storageUrl.startsWith('http') || storageUrl.startsWith('blob:'));
+  const hasPdfDocument = Boolean(resumeObjectUrl);
 
   // Handle Download
   const handleDownload = () => {
-    if (storageUrl.startsWith('data:')) {
-      const a = document.createElement('a');
-      a.href = storageUrl;
-      a.download = `${candidateName.replace(/\s+/g, '_')}_Resume.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } else if (storageUrl.startsWith('http')) {
-      window.open(storageUrl, '_blank');
-    } else {
-      window.print();
-    }
+    if (!resumeObjectUrl) return;
+    const anchor = document.createElement('a');
+    anchor.href = resumeObjectUrl;
+    anchor.download = `${candidateName.replace(/\s+/g, '_')}_Resume`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
   };
 
   return (
@@ -291,18 +325,23 @@ export const ResumeViewerModal: React.FC<ResumeViewerModalProps> = ({
                 className="w-full max-w-[760px] min-h-[600px] bg-white rounded-2xl shadow-md border border-slate-200 p-2 sm:p-4 flex flex-col"
               >
                 {hasPdfDocument ? (
-                  <iframe
-                    src={storageUrl}
-                    title="Candidate Resume Document"
-                    className="w-full h-[700px] rounded-xl border border-slate-200"
-                  />
+                  <>
+                    <iframe
+                      src={resumeObjectUrl}
+                      title="Candidate Resume Document"
+                      className="w-full h-[700px] rounded-xl border border-slate-200"
+                    />
+                    {resumeLoadError && <p className="p-3 text-sm text-red-600">{resumeLoadError}</p>}
+                  </>
                 ) : (
                   <div className="flex-1 flex flex-col items-center justify-center p-12 text-center text-slate-500">
                     <FileText className="w-12 h-12 text-slate-300 mb-3" />
-                    <h4 className="font-bold text-slate-800 text-base">No raw PDF attached to this test application</h4>
-                    <p className="text-xs text-slate-500 max-w-sm mt-1">
-                      The verified ATS Resume Sheet contains the full extracted candidate profile, skills fit, and qualifications.
-                    </p>
+                    <h4 className="font-bold text-slate-800 text-base">
+                      {isResumeLoading ? 'Loading resume document…' : resumeLoadError || 'No resume document is attached to this application.'}
+                    </h4>
+                    {!isResumeLoading && !resumeLoadError && <p className="text-xs text-slate-500 max-w-sm mt-1">
+                      The ATS Resume Sheet contains the candidate profile, skills fit, and qualifications.
+                    </p>}
                     <button
                       onClick={() => setActiveViewTab('ATS_VIEW')}
                       className="mt-4 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl shadow-sm hover:bg-blue-700 transition-colors"

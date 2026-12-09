@@ -1104,7 +1104,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ curren
           </h3>
           <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">
             <span className="font-bold block">Two-Factor Authentication (OTP Protected)</span>
-            <span>Your account is safeguarded with Gmail SMTP OTP verification and Google Identity OAuth 2.0.</span>
+            <span>Your account is safeguarded with Brevo email verification and Google Identity OAuth 2.0.</span>
           </div>
 
           <div className="space-y-3 pt-2">

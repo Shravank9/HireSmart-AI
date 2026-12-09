@@ -32,7 +32,7 @@ export interface Job {
   maxSalary: number;
   currency: string;
   requiredSkills: string[];
-  status: 'ACTIVE' | 'PAUSED' | 'CLOSED' | 'DRAFT';
+  status: 'PENDING' | 'ACTIVE' | 'PAUSED' | 'CLOSED' | 'DRAFT' | 'REJECTED';
   approvalStatus: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'; // Admin verification status
   companyId: number;
   companyName: string;
@@ -47,7 +47,7 @@ export interface Resume {
   id: number;
   candidateId: number;
   originalFilename: string;
-  storageKey: string;
+  storageKey?: string;
   storageUrl: string;
   fileSize: number;
   contentType: string;

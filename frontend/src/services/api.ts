@@ -81,7 +81,7 @@ export const getDeviceModel = (): string => {
 export const api = {
   // Authentication
   register: (data: any) => apiClient.post('/auth/register', data),
-  chooseRole: (data: { email: string; role: string; companyName?: string; degree?: string; college?: string; graduationYear?: number; cgpa?: string }) =>
+  chooseRole: (data: { role: string; companyName?: string; degree?: string; college?: string; graduationYear?: number; cgpa?: string }) =>
     apiClient.post('/auth/choose-role', data),
   login: (data: any) => apiClient.post('/auth/login', { ...data, deviceModel: data?.deviceModel || getDeviceModel() }),
   sendLoginOtp: (email: string) => apiClient.post('/auth/send-login-otp', { email }),
@@ -118,6 +118,8 @@ export const api = {
     });
   },
   getMyResumes: () => apiClient.get<Resume[]>('/resumes/my'),
+  downloadResume: (resumeId: number) =>
+    apiClient.get<Blob>(`/resumes/${resumeId}/download`, { responseType: 'blob' }),
 
   // Applications
   applyForJob: (jobId: number, resumeId: number) => apiClient.post<Application>('/applications', { jobId, resumeId }),

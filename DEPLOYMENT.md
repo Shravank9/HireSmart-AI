@@ -15,7 +15,7 @@ Spring Boot Backend (Render / Docker)
         │
         ├── MySQL 8.x (TiDB Cloud / PlanetScale / Any managed MySQL)
         ├── Cloudflare R2 (Resume cloud object storage — S3-compatible)
-        ├── Gmail SMTP (hiresmartai22@gmail.com — OTP, notifications)
+        ├── Brevo Email API (OTP, notifications)
         └── Java Resume Processing Engine
                 ├── Apache PDFBox 3.x  → PDF text extraction
                 ├── Apache POI 5.x     → DOCX / DOC extraction
@@ -113,12 +113,20 @@ DB_URL=jdbc:mysql://gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/hiresma
 DB_USERNAME=<your_tidb_username>
 DB_PASSWORD=<your_tidb_password>
 
-# JWT
-JWT_SECRET=<generate: openssl rand -hex 32>
+# JWT (generate with: openssl rand -base64 32)
+JWT_SECRET=<strong_base64_256_bit_secret>
 
-# Email
-SPRING_MAIL_USERNAME=hiresmartai22@gmail.com
-SPRING_MAIL_PASSWORD=<gmail_app_password>
+# Brevo email
+BREVO_API_KEY=<your_brevo_api_key>
+BREVO_SENDER_EMAIL=<verified_sender_email>
+BREVO_SENDER_NAME=HireSmart AI
+
+# Google Identity Services
+GOOGLE_CLIENT_ID=<your_google_oauth_client_id>
+
+# Production frontend origin
+CORS_ALLOWED_ORIGINS=https://<your-vercel-domain>
+FRONTEND_URL=https://<your-vercel-domain>
 
 # Cloudflare R2 (optional — base64 fallback if not set)
 R2_ENDPOINT=https://<account_id>.r2.cloudflarestorage.com
@@ -142,8 +150,9 @@ git subtree push --prefix backend backend-repo main
 ### Health Check
 
 ```bash
-curl https://hiresmart-ai-backend-ygdi.onrender.com/api
-# Expected: {"status":"HireSmart AI Backend is running"}
+# The API's health response is served at /
+curl https://hiresmart-ai-backend-ygdi.onrender.com/
+# Expected JSON includes "status":"RUNNING"
 ```
 
 ---
@@ -261,7 +270,7 @@ MySQL: resume_analyses table (skills JSON, ATS score, suggestions)
 
 ## 9. Email System
 
-**All emails sent from**: `hiresmartai22@gmail.com` (HireSmart AI)
+**All application emails are sent through Brevo** using `BREVO_API_KEY` and a sender verified in Brevo.
 
 | Trigger | Email Sent |
 |---------|-----------|
@@ -286,7 +295,7 @@ After deployment, verify each feature:
 BASE=https://hiresmart-ai-backend-ygdi.onrender.com
 
 # 1. Health check
-curl $BASE/api
+curl $BASE/
 
 # 2. Register candidate (triggers OTP email)
 curl -X POST $BASE/api/auth/register \
@@ -330,8 +339,8 @@ curl $BASE/actuator/info
 |-------|-------|-----|
 | Build fails: lambda variable error | Non-final var in lambda | Use `final` capture variable |
 | Build fails: Tika ClassNotFound | Missing tika-parsers dependency | Ensure `tika-parsers-standard-package` in pom.xml |
-| Email not sending | Gmail App Password wrong | Regenerate at Google Account → Security |
+| Email not sending | Brevo sender or API key misconfigured | Check `BREVO_API_KEY` and verify `BREVO_SENDER_EMAIL` in Brevo |
 | R2 upload fails | Wrong endpoint/credentials | Check account ID matches endpoint |
 | DB connection refused | TiDB Cloud IP allow-list | Add Render IP or use `0.0.0.0/0` for free tier |
 | Render free tier cold start | Instance spins down after 15 min | Upgrade to Starter, or use UptimeRobot ping |
-| CORS error on frontend | Origin not allowed | SecurityConfig.corsConfigurationSource allows `*` patterns |
+| CORS error on frontend | Origin not configured | Set `CORS_ALLOWED_ORIGINS` to the frontend origin |

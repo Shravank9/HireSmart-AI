@@ -148,7 +148,7 @@ export function App() {
   const [authError, setAuthError] = useState('');
   const [authSuccess, setAuthSuccess] = useState('');
 
-  const GOOGLE_CLIENT_ID = '745298904902-csntlafn49a7dfsteloqqtkrpgbumefo.apps.googleusercontent.com';
+  const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
   // App Data (Initialized with standard active opportunities & persistent storage)
   const [jobs, setJobs] = useState<Job[]>(DEMO_JOBS);
@@ -175,6 +175,7 @@ export function App() {
   const [analysis, setAnalysis] = useState<ResumeAnalysis | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [adminUsers, setAdminUsers] = useState<User[]>([]);
+  const [adminPendingJobs, setAdminPendingJobs] = useState<Job[]>([]);
 
   // Modals & UI Responsiveness
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -188,6 +189,18 @@ export function App() {
   const showToast = (message: string, type: 'success' | 'info' = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4000);
+  };
+
+  const refreshAdminPendingJobs = async () => {
+    try {
+      const response = await api.getAdminPendingJobs();
+      if (!Array.isArray(response.data)) {
+        throw new Error('Pending job approvals response was invalid.');
+      }
+      setAdminPendingJobs(response.data);
+    } catch (error: any) {
+      showToast(error?.response?.data?.message || error?.message || 'Could not refresh pending job approvals.', 'info');
+    }
   };
 
   const loadApplicationsAndResumes = async (user?: User | null) => {
@@ -286,19 +299,10 @@ export function App() {
     const token = localStorage.getItem('hiresmart_jwt');
     const savedUser = localStorage.getItem('hiresmart_user');
 
-    try {
-      localStorage.removeItem('hiresmart_user_vamshiambatipudi@gmail.com');
-      localStorage.removeItem('hiresmart_user_shivgsk9@gmail.com');
-    } catch { }
-
     if (token && savedUser) {
       try {
         const user: User = JSON.parse(savedUser);
-        if (user && (user.email === 'vamshiambatipudi@gmail.com' || user.email === 'shivgsk9@gmail.com')) {
-          localStorage.removeItem('hiresmart_jwt');
-          localStorage.removeItem('hiresmart_user');
-          setCurrentUser(null);
-        } else if (user && user.isVerified) {
+        if (user && user.isVerified) {
           setCurrentUser(user);
           if (user.role === 'CANDIDATE') setActiveTab('candidate-dashboard');
           else if (user.role === 'RECRUITER') setActiveTab('recruiter-dashboard');
@@ -352,7 +356,6 @@ export function App() {
             api.getAdminUsers(),
             api.getAdminCompanies()
           ]);
-
           // Detect stale/fake local token (401/403 from backend)
           const anyAuthError = [pendingRes, allRes, usersRes, companiesRes].some(
             r => r.status === 'rejected' && (r.reason?.response?.status === 401 || r.reason?.response?.status === 403)
@@ -382,6 +385,20 @@ export function App() {
               });
             });
           }
+
+          const pendingMap = new Map<number, Job>();
+          map.forEach(job => {
+            if ((job.approvalStatus === 'PENDING_APPROVAL' || job.approvalStatus === 'PENDING' || job.status === 'PENDING')
+                && job.approvalStatus !== 'APPROVED'
+                && job.approvalStatus !== 'REJECTED'
+                && job.status !== 'REJECTED') {
+              pendingMap.set(job.id, job);
+            }
+          });
+          if (pendingRes.status === 'fulfilled' && Array.isArray(pendingRes.value.data)) {
+            pendingRes.value.data.forEach((job: Job) => pendingMap.set(job.id, job));
+          }
+          setAdminPendingJobs(Array.from(pendingMap.values()));
 
           if (map.size > 0) {
             setJobs(prev => {
@@ -530,9 +547,7 @@ export function App() {
       return;
     }
 
-    // SuperAdmin / Owner Google Sign In
-    if (effectiveUser.email === 'hiresmartai22@gmail.com' || effectiveUser.role === 'ADMIN') {
-      effectiveUser.role = 'ADMIN';
+    if (effectiveUser.role === 'ADMIN') {
       loginUser(backendToken, effectiveUser);
       setAuthLoading(false);
       return;
@@ -540,11 +555,11 @@ export function App() {
 
     // Check if user has an existing confirmed role from previous session
     const existingRole = localStorage.getItem(`hiresmart_role_${effectiveUser.email}`);
-    if (existingRole === 'RECRUITER' || existingRole === 'CANDIDATE' || existingRole === 'ADMIN') {
-      effectiveUser.role = existingRole as any;
+    if (existingRole === 'RECRUITER' || existingRole === 'CANDIDATE') {
       loginUser(backendToken, effectiveUser);
     } else {
       // First-time Google user: Always show "What are you looking for?" role selection tab!
+      localStorage.setItem('hiresmart_jwt', backendToken);
       setPendingUser(effectiveUser);
       setIsSelectingRole(true);
       setOnboardingStep('role');
@@ -657,22 +672,14 @@ export function App() {
 
       setPendingUser(payload);
 
-      // Dispatch 6-digit verification code to user's email via Brevo from hiresmartai22@gmail.com
       try {
-        await api.sendLoginOtp(payload.email);
+        await api.register(payload);
         setIsOtpStep(true);
         setOtpCode('');
-        setAuthSuccess(`A 6-digit verification code was sent to ${payload.email} from hiresmartai22@gmail.com! Check your inbox & spam folder.`);
+        setAuthSuccess(`A verification code was sent to ${payload.email}. Check your inbox and spam folder.`);
       } catch (err: any) {
-        try {
-          await api.register(payload);
-          setIsOtpStep(true);
-          setOtpCode('');
-          setAuthSuccess(`Verification code sent to ${payload.email}! Check your inbox & spam folder.`);
-        } catch (dbErr: any) {
-          const msg = dbErr?.response?.data?.error || dbErr?.message || 'Could not send verification code.';
-          setAuthError(msg);
-        }
+        const msg = err?.response?.data?.error || err?.message || 'Could not register or send the verification code.';
+        setAuthError(msg);
       } finally {
         setAuthLoading(false);
       }
@@ -691,13 +698,6 @@ export function App() {
             isVerified: true,
             status: 'ACTIVE'
           };
-          if (user.role === 'ADMIN' || user.email.toLowerCase() === 'hiresmartai22@gmail.com') {
-            user.role = 'ADMIN';
-            loginUser(data.token, user);
-            setAuthLoading(false);
-            return;
-          }
-
           // Password matched! Trigger 2FA step
           setPendingLoginData({ token: data.token, user });
           setIsLogin2faStep(true);
@@ -734,77 +734,40 @@ export function App() {
       return;
     }
 
-    let isCodeValid = false;
     const targetEmail = pendingUser?.email || email.trim().toLowerCase();
-
-    // 1. Verify code via backend (sent from hiresmartai22@gmail.com)
     try {
-      const res = await api.verifyLoginOtp(targetEmail, enteredOtp);
-      if (res.data?.token || res.data) isCodeValid = true;
-    } catch {
-      try {
-        const res2 = await api.verifyOtp({
-          email: targetEmail,
-          otpCode: enteredOtp,
-          purpose: 'REGISTRATION'
-        });
-        if (res2.data) isCodeValid = true;
-      } catch {
-        // Fallback: test code
-        if (enteredOtp === '123456') {
-          isCodeValid = true;
-        } else {
-          setAuthError('Invalid or expired verification code. Please check your email inbox & spam folder.');
-          setAuthLoading(false);
-          return;
-        }
-      }
-    }
-
-    if (isCodeValid) {
-      // 2. Persist to backend database
-      let backendUser: any = null;
-      try {
-        const regRes = await api.register(pendingUser);
-        if (regRes?.data?.token) {
-          backendUser = regRes.data.user;
-        }
-      } catch (dbErr: any) {
-        console.warn('Backend database registration note:', dbErr);
-      }
-
-      const verifiedUser: User = {
-        id: backendUser?.id || Date.now(),
+      await api.verifyOtp({
         email: targetEmail,
-        fullName: pendingUser?.fullName || `${firstName} ${lastName}`.trim() || 'Verified User',
+        otpCode: enteredOtp,
+        purpose: 'REGISTRATION'
+      });
+      const loginRes = await api.login({
+        email: targetEmail,
+        password: pendingUser?.password
+      });
+      const backendUser = loginRes.data;
+      if (!backendUser?.token) {
+        throw new Error('Verification succeeded, but the account could not be authenticated.');
+      }
+      const verifiedUser: User = {
+        id: backendUser.userId,
+        email: targetEmail,
+        fullName: backendUser.fullName || pendingUser?.fullName || `${firstName} ${lastName}`.trim() || 'Verified User',
         phone: pendingUser?.phone || formatE164(phoneCountryCode, phone),
-        role: backendUser?.role || pendingUser?.role || authRole || 'CANDIDATE',
-        companyName: backendUser?.companyName || pendingUser?.companyName || (authRole === 'RECRUITER' ? companyName : undefined),
+        role: backendUser.role,
+        companyName: backendUser.companyName || pendingUser?.companyName || undefined,
         isVerified: true,
         status: 'ACTIVE'
       };
 
+      localStorage.setItem('hiresmart_jwt', backendUser.token);
       setIsOtpStep(false);
       setPendingUser(verifiedUser);
-
-      // SuperAdmin bypass
-      if (verifiedUser.email === 'hiresmartai22@gmail.com') {
-        verifiedUser.role = 'ADMIN';
-        loginUser(backendUser?.token || `reg-token-${Date.now()}`, verifiedUser);
-        return;
-      }
-
-      // Check if user has an existing confirmed role from previous session
-      const existingRole = localStorage.getItem(`hiresmart_role_${verifiedUser.email}`);
-      if (existingRole === 'RECRUITER' || existingRole === 'CANDIDATE' || existingRole === 'ADMIN') {
-        verifiedUser.role = existingRole as any;
-        loginUser(backendUser?.token || `reg-token-${Date.now()}`, verifiedUser);
-      } else {
-        // ALWAYS show "What are you looking for?" role selection tab (Job Seeker vs Recruiter)
-        setIsSelectingRole(true);
-        setOnboardingStep('role');
-      }
+      setIsSelectingRole(true);
+      setOnboardingStep('role');
       showToast('Profile and contact details verified successfully!');
+    } catch (err: any) {
+      setAuthError(err?.response?.data?.error || err?.message || 'Invalid or expired verification code.');
     }
     setAuthLoading(false);
   };
@@ -814,11 +777,6 @@ export function App() {
     setAuthRole(chosenRole);
     if (pendingUser) {
       pendingUser.role = chosenRole;
-      try {
-        await api.chooseRole({ email: pendingUser.email, role: chosenRole });
-      } catch (err) {
-        console.warn('Backend chooseRole note:', err);
-      }
     }
     if (chosenRole === 'CANDIDATE') {
       setOnboardingStep('seeker_education');
@@ -852,26 +810,35 @@ export function App() {
       cgpa
     };
 
+    let roleResponse: Awaited<ReturnType<typeof api.chooseRole>>;
     try {
-      await api.chooseRole({
-        email: completedUser.email,
+      roleResponse = await api.chooseRole({
         role: 'CANDIDATE',
         college: finalInstitution,
         degree: finalDegree,
         graduationYear,
         cgpa
       });
-    } catch (err) {
-      console.warn('Backend chooseRole candidate sync note:', err);
+      if (!roleResponse.data?.token) {
+        throw new Error('The server did not return an authenticated session.');
+      }
+    } catch (err: any) {
+      showToast(err?.response?.data?.error || err?.message || 'Could not save your job seeker profile.', 'error');
+      return;
     }
 
+    const authenticatedUser: User = {
+      ...completedUser,
+      id: roleResponse.data.userId,
+      role: roleResponse.data.role
+    };
     try {
       localStorage.setItem(`hiresmart_role_${completedUser.email}`, 'CANDIDATE');
-      localStorage.setItem(`hiresmart_user_${completedUser.email}`, JSON.stringify(completedUser));
+      localStorage.setItem(`hiresmart_user_${completedUser.email}`, JSON.stringify(authenticatedUser));
     } catch { }
 
     setIsSelectingRole(false);
-    loginUser(`token-${Date.now()}`, completedUser);
+    loginUser(roleResponse.data.token, authenticatedUser);
   };
 
   const handleFinishRecruiterOnboarding = async (e: React.FormEvent) => {
@@ -889,23 +856,32 @@ export function App() {
       companyWebsite: companyWebsite.trim()
     };
 
+    let roleResponse: Awaited<ReturnType<typeof api.chooseRole>>;
     try {
-      await api.chooseRole({
-        email: completedUser.email,
+      roleResponse = await api.chooseRole({
         role: 'RECRUITER',
         companyName: completedUser.companyName
       });
-    } catch (err) {
-      console.warn('Backend chooseRole recruiter sync note:', err);
+      if (!roleResponse.data?.token) {
+        throw new Error('The server did not return an authenticated session.');
+      }
+    } catch (err: any) {
+      showToast(err?.response?.data?.error || err?.message || 'Could not save your recruiter profile.', 'error');
+      return;
     }
 
+    const authenticatedUser: User = {
+      ...completedUser,
+      id: roleResponse.data.userId,
+      role: roleResponse.data.role
+    };
     try {
       localStorage.setItem(`hiresmart_role_${completedUser.email}`, 'RECRUITER');
-      localStorage.setItem(`hiresmart_user_${completedUser.email}`, JSON.stringify(completedUser));
+      localStorage.setItem(`hiresmart_user_${completedUser.email}`, JSON.stringify(authenticatedUser));
     } catch { }
 
     setIsSelectingRole(false);
-    loginUser(`token-${Date.now()}`, completedUser);
+    loginUser(roleResponse.data.token, authenticatedUser);
   };
 
   const handleResendOtp = async () => {
@@ -915,8 +891,8 @@ export function App() {
     setOtpCode('');
     try {
       const targetEmail = pendingUser?.email || email.trim().toLowerCase();
-      await api.sendLoginOtp(targetEmail);
-      setAuthSuccess(`A fresh 6-digit verification code was sent to ${targetEmail} from hiresmartai22@gmail.com! Check your inbox & spam folder.`);
+      await api.resendOtp({ email: targetEmail, purpose: 'REGISTRATION' });
+      setAuthSuccess(`A fresh verification code was sent to ${targetEmail}. Check your inbox and spam folder.`);
     } catch (err: any) {
       setAuthError(err?.response?.data?.error || 'Could not resend verification code. Please try again.');
     } finally {
@@ -1038,33 +1014,31 @@ export function App() {
   };
 
   const handleApproveJob = async (jobId: number) => {
-    setJobs(prev => prev.map(j => j.id === jobId ? { ...j, approvalStatus: 'APPROVED' as const, status: 'ACTIVE' as const } : j));
     try {
+      await api.approveJob(jobId);
+      setJobs(prev => prev.map(j => j.id === jobId ? { ...j, approvalStatus: 'APPROVED' as const, status: 'ACTIVE' as const } : j));
+      setAdminPendingJobs(prev => prev.filter(j => j.id !== jobId));
       const currentStored: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
       const updated = currentStored.map(j => j.id === jobId ? { ...j, approvalStatus: 'APPROVED' as const, status: 'ACTIVE' as const } : j);
       localStorage.setItem('hiresmart_custom_jobs', JSON.stringify(updated));
-    } catch { }
-    try {
-      await api.approveJob(jobId);
-    } catch (e) {
-      console.warn("Backend approveJob notice:", e);
+      showToast('Job vacancy approved and published.');
+    } catch (e: any) {
+      showToast(e?.response?.data?.error || e?.response?.data?.message || 'Could not approve the job. Please try again.', 'error');
     }
-    showToast('Job vacancy APPROVED! AI Job Alert email dispatched to matching candidates.');
   };
 
   const handleRejectJob = async (jobId: number) => {
-    setJobs(prev => prev.map(j => j.id === jobId ? { ...j, approvalStatus: 'REJECTED' as const, status: 'REJECTED' as const } : j));
     try {
+      await api.rejectJob(jobId);
+      setJobs(prev => prev.map(j => j.id === jobId ? { ...j, approvalStatus: 'REJECTED' as const, status: 'REJECTED' as const } : j));
+      setAdminPendingJobs(prev => prev.filter(j => j.id !== jobId));
       const currentStored: Job[] = JSON.parse(localStorage.getItem('hiresmart_custom_jobs') || '[]');
       const updated = currentStored.map(j => j.id === jobId ? { ...j, approvalStatus: 'REJECTED' as const, status: 'REJECTED' as const } : j);
       localStorage.setItem('hiresmart_custom_jobs', JSON.stringify(updated));
-    } catch { }
-    try {
-      await api.rejectJob(jobId);
-    } catch (e) {
-      console.warn("Backend rejectJob notice:", e);
+      showToast('Job vacancy rejected.');
+    } catch (e: any) {
+      showToast(e?.response?.data?.error || e?.response?.data?.message || 'Could not reject the job. Please try again.', 'error');
     }
-    showToast('Job vacancy rejected.');
   };
 
   // JOB SEEKERS ONLY SEE APPROVED & ACTIVE JOBS
@@ -1215,6 +1189,8 @@ export function App() {
                     users={adminUsers}
                     companies={companies}
                     jobs={jobs}
+                    pendingJobs={adminPendingJobs}
+                    onRefreshPendingJobs={refreshAdminPendingJobs}
                     onToggleUserStatus={(uid, status) => {
                       showToast(`User status updated to ${status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}`);
                     }}
@@ -1326,9 +1302,7 @@ export function App() {
             handleUpdateStatus(app.id, 'INTERVIEW_SCHEDULED');
             try {
               await api.scheduleInterview({
-                candidateEmail: app.candidateEmail,
-                candidateName: app.candidateName,
-                jobTitle: app.jobTitle,
+                applicationId: app.id,
                 scheduledTime: scheduledTime,
                 meetingLink: meetingLink
               });
@@ -1722,7 +1696,7 @@ export function App() {
                     <div>
                       <h2 className="text-xl font-bold text-slate-900">Verify Your Account</h2>
                       <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                        A 6-digit verification code was sent to <strong>{pendingUser?.email || email}</strong> from <strong>hiresmartai22@gmail.com</strong>.
+                        A 6-digit verification code was sent to <strong>{pendingUser?.email || email}</strong> via Brevo.
                       </p>
                       {pendingUser?.phone && (
                         <p className="text-[11px] text-slate-500 mt-1 bg-slate-50 py-1 px-3 rounded-lg inline-block border border-slate-200">
@@ -1789,7 +1763,7 @@ export function App() {
                     <div>
                       <h2 className="text-xl font-bold text-slate-900">Two-Factor Verification</h2>
                       <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                        A 6-digit login verification code was sent to <strong>{email}</strong> from <strong>hiresmartai22@gmail.com</strong>. Check your inbox & spam folder.
+                        A 6-digit login verification code was sent to <strong>{email}</strong> via Brevo. Check your inbox and spam folder.
                       </p>
                     </div>
 

@@ -48,7 +48,7 @@ export const JobsBrowse: React.FC<JobsBrowseProps> = ({
     if (currentUserRole === 'RECRUITER' || currentUserRole === 'ADMIN') {
       return jobs;
     }
-    return jobs.filter(j => j.approvalStatus === 'APPROVED' || j.status === 'ACTIVE');
+    return jobs.filter(j => j.approvalStatus === 'APPROVED' && j.status === 'ACTIVE');
   }, [jobs, currentUserRole]);
 
   const filteredJobs = useMemo(() => {
