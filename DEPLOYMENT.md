@@ -15,7 +15,7 @@ Spring Boot Backend (Render / Docker)
         │
         ├── MySQL 8.x (TiDB Cloud / PlanetScale / Any managed MySQL)
         ├── Cloudflare R2 (Private resume and community media — S3-compatible)
-        ├── Brevo Email API (OTP, notifications)
+        ├── Resend Email API (OTP, notifications)
         └── Java Resume Processing Engine
                 ├── Apache PDFBox 3.x  → PDF text extraction
                 ├── Apache POI 5.x     → DOCX / DOC extraction
@@ -124,10 +124,9 @@ DB_PASSWORD=<your_tidb_password>
 # JWT (generate with: openssl rand -base64 32)
 JWT_SECRET=<strong_base64_256_bit_secret>
 
-# Brevo email (required for registration verification and OTP delivery)
-BREVO_API_KEY=<your_brevo_api_key>
-BREVO_SENDER_EMAIL=<verified_sender_email>
-BREVO_SENDER_NAME=HireSmart AI
+# Resend email (required for registration verification, OTP, and notifications)
+RESEND_API_KEY=<your_resend_api_key>
+RESEND_FROM_EMAIL=HireSmart AI <onboarding@resend.dev>
 
 # Google Identity Services (Google OAuth Web client ID)
 GOOGLE_CLIENT_ID=<your_google_oauth_client_id>
@@ -279,7 +278,7 @@ MySQL: resume_analyses table (skills JSON, ATS score, suggestions)
 
 ## 9. Email System
 
-**All application emails are sent through Brevo** using `BREVO_API_KEY` and a sender verified in Brevo.
+**All application emails are sent through Resend** using `RESEND_API_KEY` and `RESEND_FROM_EMAIL`.
 
 | Trigger | Email Sent |
 |---------|-----------|
@@ -348,7 +347,7 @@ curl $BASE/actuator/info
 |-------|-------|-----|
 | Build fails: lambda variable error | Non-final var in lambda | Use `final` capture variable |
 | Build fails: Tika ClassNotFound | Missing tika-parsers dependency | Ensure `tika-parsers-standard-package` in pom.xml |
-| Email not sending | Brevo sender or API key misconfigured | Check `BREVO_API_KEY` and verify `BREVO_SENDER_EMAIL` in Brevo |
+| Email not sending | Resend API key or sender misconfigured | Check `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in Render |
 | R2 upload fails | Wrong endpoint/credentials | Check account ID matches endpoint |
 | DB connection refused | TiDB Cloud IP allow-list | Add Render IP or use `0.0.0.0/0` for free tier |
 | Render free tier cold start | Instance spins down after 15 min | Upgrade to Starter, or use UptimeRobot ping |

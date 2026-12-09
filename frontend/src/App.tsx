@@ -6,7 +6,8 @@ import {
   Application,
   Resume,
   ResumeAnalysis,
-  Company
+  Company,
+  CandidateProfile
 } from './types';
 import { api, NOTIFICATIONS_CHANGED_EVENT } from './services/api';
 import { Navbar } from './components/Navbar';
@@ -50,7 +51,8 @@ import {
   Sparkles,
   Rocket,
   Check,
-  Menu
+  Menu,
+  Bell
 } from 'lucide-react';
 import {
   validatePhoneNumber,
@@ -105,18 +107,6 @@ export function App() {
 
   const setActiveTab = (tab: string) => {
     setActiveTabState(tab);
-    let target = '/';
-    if (tab === 'home') target = '/';
-    else if (tab === 'jobs') target = '/jobs';
-    else if (tab === 'auth') target = isRegisterMode ? '/register' : '/login';
-    else if (tab === 'candidate-dashboard') target = '/candidate/dashboard';
-    else if (tab === 'recruiter-dashboard') target = '/recruiter/dashboard';
-    else if (tab === 'admin-dashboard') target = '/admin/dashboard';
-    else target = `/${tab}`;
-
-    if (window.location.pathname !== target) {
-      window.history.pushState({}, '', target);
-    }
   };
 
   useEffect(() => {
@@ -192,6 +182,7 @@ export function App() {
   // App Data (Initialized with standard active opportunities & persistent storage)
   const [jobs, setJobs] = useState<Job[]>(DEMO_JOBS);
   const [resumes, setResumes] = useState<Resume[]>([]);
+  const [candidateProfile, setCandidateProfile] = useState<CandidateProfile | null>(null);
   const [savedJobIds, setSavedJobIds] = useState<number[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [analysis, setAnalysis] = useState<ResumeAnalysis | null>(null);
@@ -245,16 +236,20 @@ export function App() {
         setApplications(res.data);
         setResumes([]);
       } else if (activeUser.role === 'CANDIDATE') {
-        const [appsRes, resumesRes, savedRes] = await Promise.all([
+        const [appsRes, resumesRes, savedRes, profileRes] = await Promise.all([
           api.getMyApplications(),
           api.getMyResumes(),
-          api.getSavedJobs().catch(() => ({ data: [] }))
+          api.getSavedJobs().catch(() => ({ data: [] })),
+          api.getCandidateProfile().catch(() => ({ data: null }))
         ]);
         if (!Array.isArray(appsRes.data) || !Array.isArray(resumesRes.data)) {
           throw new Error('The server returned invalid application or resume data.');
         }
         setApplications(appsRes.data);
         setResumes(resumesRes.data);
+        if (profileRes.data) {
+          setCandidateProfile(profileRes.data);
+        }
         if (Array.isArray(savedRes.data)) {
           setSavedJobIds(savedRes.data.map((j: any) => j.id));
         }
@@ -1131,21 +1126,38 @@ export function App() {
               </h1>
             </div>
 
-            {/* User Profile Pill */}
+            {/* Notifications Quick Bell + User Profile Pill */}
             <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-xs sm:text-sm shadow-sm shrink-0">
-                {currentUser.fullName 
-                  ? currentUser.fullName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() 
-                  : (currentUser.email?.[0]?.toUpperCase() || 'U')}
-              </div>
-              <div className="text-left hidden sm:block">
-                <span className="text-xs sm:text-sm font-semibold text-slate-900 block leading-tight truncate max-w-[140px] lg:max-w-[200px]">
-                  {currentUser.fullName || currentUser.email}
-                </span>
-                <span className="text-[11px] text-slate-500 font-medium capitalize">
-                  {currentUser.role === 'CANDIDATE' ? 'Job Seeker' : currentUser.role === 'RECRUITER' ? 'Recruiter' : 'SuperAdmin'}
-                </span>
-              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('notifications')}
+                aria-label="Open notifications"
+                className="relative p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadNotificationCount > 0 && (
+                  <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('profile')}
+                className="flex items-center gap-2.5 sm:gap-3 rounded-xl px-1.5 py-1 hover:bg-slate-100 transition-colors text-left"
+              >
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-xs sm:text-sm shadow-sm shrink-0">
+                  {currentUser.fullName 
+                    ? currentUser.fullName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() 
+                    : (currentUser.email?.[0]?.toUpperCase() || 'U')}
+                </div>
+                <div className="text-left hidden sm:block">
+                  <span className="text-xs sm:text-sm font-semibold text-slate-900 block leading-tight truncate max-w-[140px] lg:max-w-[200px]">
+                    {currentUser.fullName || currentUser.email}
+                  </span>
+                  <span className="text-[11px] text-slate-500 font-medium capitalize">
+                    {currentUser.role === 'CANDIDATE' ? 'Job Seeker' : currentUser.role === 'RECRUITER' ? 'Recruiter' : 'SuperAdmin'}
+                  </span>
+                </div>
+              </button>
             </div>
           </header>
 
@@ -1160,7 +1172,7 @@ export function App() {
                     resumes={resumes}
                     currentUserRole={currentUser.role}
                     savedJobIds={savedJobIds}
-                    recommendedSkills={analysis?.matchedSkills || []}
+                    recommendedSkills={Array.from(new Set([...(analysis?.technicalSkills || []), ...(candidateProfile?.skills || [])]))}
                     onToggleSaveJob={handleToggleSaveJob}
                     onApply={handleApply}
                     onOpenUpload={() => setIsUploadModalOpen(true)}
@@ -1173,6 +1185,7 @@ export function App() {
                     jobs={approvedJobs}
                     savedJobsCount={savedJobIds.length}
                     currentUser={currentUser}
+                    candidateProfile={candidateProfile}
                     onOpenUpload={() => setIsUploadModalOpen(true)}
                     onOpenMockInterview={() => setActiveTab('ai-interview')}
                     onBrowseJobs={() => setActiveTab('jobs')}
@@ -1324,7 +1337,9 @@ export function App() {
                 applications={applications}
                 resumes={resumes}
                 jobs={jobs}
+                savedJobsCount={savedJobIds.length}
                 currentUser={currentUser}
+                candidateProfile={candidateProfile}
                 onOpenUpload={() => setIsUploadModalOpen(true)}
                 onOpenMockInterview={() => setActiveTab('ai-interview')}
                 onBrowseJobs={() => setActiveTab('jobs')}
@@ -1380,7 +1395,7 @@ export function App() {
                 setJobs(prev => prev.map(j => j.id === editingJob.id ? {
                   ...j,
                   ...saved,
-                  companyName: saved.company?.name || saved.companyName || newJob.companyName,
+                  companyName: (saved as any).company?.name || saved.companyName || newJob.companyName,
                   approvalStatus: saved.approvalStatus || 'PENDING_APPROVAL',
                   status: saved.status || 'PENDING'
                 } : j));
@@ -1395,7 +1410,7 @@ export function App() {
                   ...newJob,
                   ...saved,
                   id: saved.id,
-                  companyName: saved.company?.name || saved.companyName || newJob.companyName,
+                  companyName: (saved as any).company?.name || saved.companyName || newJob.companyName,
                   approvalStatus: saved.approvalStatus || 'PENDING_APPROVAL',
                   status: saved.status || 'PENDING'
                 };
@@ -1455,10 +1470,79 @@ export function App() {
         onLogout={handleLogout}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
+        onForRecruiters={() => {
+          setIsRegisterMode(true);
+          setActiveTab('auth');
+        }}
       />
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* PUBLIC VISITOR LANDING, FIND JOBS & COMMUNITY */}
+        {activeTab === 'home' && !isSelectingRole && (
+          <LandingPage
+            approvedJobs={approvedJobs}
+            onOpenRegister={() => {
+              setIsRegisterMode(true);
+              setActiveTab('auth');
+            }}
+            onOpenLogin={() => {
+              setIsRegisterMode(false);
+              setActiveTab('auth');
+            }}
+            onQuickDemo={() => {
+              setIsRegisterMode(true);
+              setActiveTab('auth');
+            }}
+            onSelectJob={() => setActiveTab('jobs')}
+            onBrowseAllJobs={() => setActiveTab('jobs')}
+          />
+        )}
+
+        {activeTab === 'jobs' && !isSelectingRole && (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-purple-200 bg-purple-50/70 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="text-slate-700 font-medium">
+                Browsing verified openings. Sign in or create a free Job Seeker account to apply and check your AI Job Match score.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRegisterMode(false);
+                  setActiveTab('auth');
+                }}
+                className="px-4 py-2 rounded-xl bg-[#4338CA] text-white font-bold hover:bg-[#3730a3]"
+              >
+                Sign In to Apply
+              </button>
+            </div>
+            <JobsBrowse
+              jobs={approvedJobs}
+              resumes={[]}
+              currentUserRole="CANDIDATE"
+              onApply={async () => {
+                setIsRegisterMode(false);
+                setActiveTab('auth');
+                throw new Error('Sign in as a Job Seeker to apply.');
+              }}
+              onOpenUpload={() => {
+                setIsRegisterMode(false);
+                setActiveTab('auth');
+              }}
+            />
+          </div>
+        )}
+
+        {activeTab === 'community' && !isSelectingRole && (
+          <CommunityView
+            currentUser={null}
+            onRequireAuth={() => {
+              setIsRegisterMode(false);
+              setActiveTab('auth');
+            }}
+          />
+        )}
+
         {/* VIEW 3A: ONBOARDING ROLE SELECTION & SUPERSET PROFILE SETUP */}
         {(activeTab === 'auth' || activeTab === 'home') && isSelectingRole && (
           <div className="max-w-2xl mx-auto my-8 animate-fade-in px-4">
@@ -1832,7 +1916,7 @@ export function App() {
         )}
 
         {/* VIEW 3B: SIGN IN / REGISTRATION SPLIT CARD */}
-        {(activeTab === 'auth' || activeTab === 'home' || activeTab === 'logout') && !isSelectingRole && (
+        {(activeTab === 'auth' || activeTab === 'logout') && !isSelectingRole && (
           <div className="max-w-4xl mx-auto my-6 animate-fade-in">
             <div className="bg-white border border-slate-200/90 shadow-xl rounded-3xl overflow-hidden flex flex-col md:flex-row">
 

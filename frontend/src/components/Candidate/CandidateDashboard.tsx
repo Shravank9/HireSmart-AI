@@ -16,7 +16,7 @@ import {
   ChevronRight,
   Bookmark
 } from 'lucide-react';
-import { Application, Resume, Job, User } from '../../types';
+import { Application, CandidateProfile, Resume, Job, User } from '../../types';
 import { formatSalaryInr } from '../../utils/currency';
 
 interface CandidateDashboardProps {
@@ -25,6 +25,7 @@ interface CandidateDashboardProps {
   jobs: Job[];
   savedJobsCount?: number;
   currentUser?: User | null;
+  candidateProfile?: CandidateProfile | null;
   onOpenUpload: () => void;
   onOpenMockInterview: () => void;
   onBrowseJobs: () => void;
@@ -38,6 +39,7 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
   jobs,
   savedJobsCount = 0,
   currentUser,
+  candidateProfile,
   onOpenUpload,
   onOpenMockInterview,
   onBrowseJobs,
@@ -47,24 +49,17 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({
   const interviewCount = applications.filter(a => a.status === 'INTERVIEW_SCHEDULED').length;
   const aiMatchScore = applications.length > 0 && applications[0].matchScore 
     ? Math.round(applications[0].matchScore) 
-    : (resumes.length > 0 ? 85 : 0);
+    : 0;
 
-  // Real Dynamic Profile Completion Calculation (Not Fake/Hardcoded)
   let calculatedScore = 0;
-  if (currentUser?.fullName && currentUser?.email) calculatedScore += 25; // Basic registration info
-  if (currentUser?.phone) calculatedScore += 15; // Phone number connected
-  if (resumes && resumes.length > 0) calculatedScore += 30; // Resume uploaded to Cloudflare R2
-  
-  try {
-    const extraDataStr = localStorage.getItem('hiresmart_candidate_extra_profile');
-    if (extraDataStr) {
-      const extraData = JSON.parse(extraDataStr);
-      if (extraData.college || extraData.degree) calculatedScore += 10;
-      if (extraData.skills && extraData.skills.length > 0) calculatedScore += 10;
-      if ((extraData.projects && extraData.projects.length > 0) || (extraData.experiences && extraData.experiences.length > 0)) calculatedScore += 10;
-    }
-  } catch (e) {
-    // fallback
+  if (currentUser?.fullName && currentUser?.email) calculatedScore += 25;
+  if (currentUser?.phone || candidateProfile?.phone) calculatedScore += 15;
+  if (resumes && resumes.length > 0) calculatedScore += 30;
+  if (candidateProfile?.education && candidateProfile.education.length > 0) calculatedScore += 10;
+  if (candidateProfile?.skills && candidateProfile.skills.length > 0) calculatedScore += 10;
+  if ((candidateProfile?.projects && candidateProfile.projects.length > 0) ||
+      (candidateProfile?.experiences && candidateProfile.experiences.length > 0)) {
+    calculatedScore += 10;
   }
 
   const profileCompletion = Math.min(100, Math.max(calculatedScore, currentUser ? 25 : 0));

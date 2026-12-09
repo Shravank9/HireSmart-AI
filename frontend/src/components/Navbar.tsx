@@ -1,14 +1,11 @@
-import React from 'react';
-import { 
-  Briefcase, 
-  UserCheck, 
-  Shield, 
-  LogOut, 
-  Sparkles, 
-  Video, 
-  Building,
-  User as UserIcon,
-  FileText
+import React, { useState } from 'react';
+import {
+  Briefcase,
+  LogOut,
+  Sparkles,
+  Video,
+  Menu,
+  X
 } from 'lucide-react';
 import { User } from '../types';
 
@@ -17,14 +14,23 @@ interface NavbarProps {
   onLogout: () => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  onForRecruiters?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   user,
   onLogout,
   activeTab,
-  setActiveTab
+  setActiveTab,
+  onForRecruiters
 }) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navigate = (tab: string) => {
+    setActiveTab(tab);
+    setMobileMenuOpen(false);
+  };
+
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -52,6 +58,50 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             </div>
           </div>
+
+          {/* Public Navigation (Visitors / Logged Out) */}
+          {!user && (
+            <nav className="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button
+                type="button"
+                onClick={() => navigate('home')}
+                className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  activeTab === 'home' ? 'bg-white text-[#4338CA] shadow-sm' : 'text-slate-700 hover:text-slate-900'
+                }`}
+              >
+                Home
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('jobs')}
+                className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  activeTab === 'jobs' ? 'bg-white text-[#4338CA] shadow-sm' : 'text-slate-700 hover:text-slate-900'
+                }`}
+              >
+                Find Jobs
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('community')}
+                className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  activeTab === 'community' ? 'bg-white text-[#4338CA] shadow-sm' : 'text-slate-700 hover:text-slate-900'
+                }`}
+              >
+                Community
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onForRecruiters) onForRecruiters();
+                  else navigate('auth');
+                  setMobileMenuOpen(false);
+                }}
+                className="px-4 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-[#4338CA] transition-all"
+              >
+                For Recruiters
+              </button>
+            </nav>
+          )}
 
           {/* Navigation Items (ONLY FOR LOGGED-IN ROLE) */}
           {user && (
@@ -176,15 +226,34 @@ export const Navbar: React.FC<NavbarProps> = ({
           ) : (
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setActiveTab('auth')}
-                className="px-4 py-2 rounded-lg text-xs font-semibold transition-all shadow-sm bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5"
+                type="button"
+                onClick={() => navigate('auth')}
+                className="px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-sm bg-[#4338CA] hover:bg-[#3730a3] text-white flex items-center gap-1.5"
               >
                 <span>Sign In / Register</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-label="Toggle public menu"
+                className="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100"
+              >
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
             </div>
           )}
 
         </div>
+
+        {/* Mobile Public Drawer */}
+        {!user && mobileMenuOpen && (
+          <div className="md:hidden border-t border-slate-100 py-3 flex flex-col gap-1">
+            <button type="button" onClick={() => navigate('home')} className="text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">Home</button>
+            <button type="button" onClick={() => navigate('jobs')} className="text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">Find Jobs</button>
+            <button type="button" onClick={() => navigate('community')} className="text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">Community</button>
+            <button type="button" onClick={() => { if (onForRecruiters) onForRecruiters(); else navigate('auth'); setMobileMenuOpen(false); }} className="text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">For Recruiters</button>
+          </div>
+        )}
       </div>
     </header>
   );

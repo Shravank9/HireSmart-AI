@@ -2,22 +2,15 @@ import React from 'react';
 import { 
   LayoutGrid, 
   Briefcase, 
-  FileText, 
-  Send, 
   Video, 
   User as UserIcon, 
   LogOut, 
-  Sparkles,
   PlusCircle,
   Users,
   Building,
-  CheckCircle2,
   Bell,
   Settings,
-  ShieldCheck,
   Award,
-  Layers,
-  ChevronRight,
   X,
   MessageSquare
 } from 'lucide-react';
@@ -96,7 +89,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
 
           <nav className="space-y-1">
-            {/* 1. JOB SEEKER NAVIGATION (Exact match to Blueprint Screen 4) */}
+            {/* 1. JOB SEEKER NAVIGATION */}
             {user.role === 'CANDIDATE' && (
               <>
                 <button
@@ -108,7 +101,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <LayoutGrid className="w-4 h-4 shrink-0" />
-                  <span>Dashboard</span>
+                  <span>Home &amp; Overview</span>
                 </button>
 
                 <button
@@ -120,19 +113,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <Briefcase className="w-4 h-4 shrink-0" />
-                  <span>Explore Jobs</span>
-                </button>
-
-                <button
-                  onClick={() => handleTabClick('candidate-pipeline')}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                    activeTab === 'candidate-pipeline'
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-300 hover:text-white hover:bg-gray-800/70'
-                  }`}
-                >
-                  <Send className="w-4 h-4 shrink-0" />
-                  <span>My Applications</span>
+                  <span>Find Jobs</span>
                 </button>
 
                 <button
@@ -144,7 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <Award className="w-4 h-4 shrink-0" />
-                  <span>AI Resume Score</span>
+                  <span>Resumes &amp; ATS Score</span>
                 </button>
 
                 <button
@@ -185,20 +166,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <UserIcon className="w-4 h-4 shrink-0" />
-                  <span>Profile</span>
-                </button>
-
-                <button
-                  onClick={() => handleTabClick('profile')}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-gray-800/70 transition-all"
-                >
-                  <Settings className="w-4 h-4 shrink-0" />
-                  <span>Settings</span>
+                  <span>Profile &amp; Settings</span>
                 </button>
               </>
             )}
 
-            {/* 2. RECRUITER NAVIGATION (Exact match to Blueprint Screen 5) */}
+            {/* 2. RECRUITER NAVIGATION */}
             {user.role === 'RECRUITER' && (
               <>
                 <button
@@ -210,7 +183,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <LayoutGrid className="w-4 h-4 shrink-0" />
-                  <span>Dashboard</span>
+                  <span>Recruiter Workspace</span>
                 </button>
 
                 <button
@@ -221,7 +194,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-blue-400 hover:text-white hover:bg-blue-600/20 transition-all"
                 >
                   <PlusCircle className="w-4 h-4 shrink-0 text-blue-400" />
-                  <span>Post Job</span>
+                  <span>Post a Job</span>
                 </button>
 
                 <button
@@ -233,23 +206,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <Briefcase className="w-4 h-4 shrink-0" />
-                  <span>Job Vacancies</span>
-                </button>
-
-                <button
-                  onClick={() => handleTabClick('recruiter-dashboard')}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-gray-800/70 transition-all"
-                >
-                  <Users className="w-4 h-4 shrink-0" />
-                  <span>Manage Applicants</span>
-                </button>
-
-                <button
-                  onClick={() => handleTabClick('recruiter-dashboard')}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-gray-800/70 transition-all"
-                >
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Shortlisted</span>
+                  <span>My Job Postings</span>
                 </button>
 
                 <button
@@ -280,18 +237,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <Building className="w-4 h-4 shrink-0" />
                   <span>Company Profile</span>
                 </button>
-
-                <button
-                  onClick={() => handleTabClick('profile')}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-gray-800/70 transition-all"
-                >
-                  <Settings className="w-4 h-4 shrink-0" />
-                  <span>Settings</span>
-                </button>
               </>
             )}
 
-            {/* 3. SUPERADMIN NAVIGATION (Exact match to Blueprint Screen 6) */}
+            {/* 3. SUPERADMIN NAVIGATION */}
             {user.role === 'ADMIN' && (
               <>
                 <button
@@ -303,7 +252,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <LayoutGrid className="w-4 h-4 shrink-0" />
-                  <span>Dashboard</span>
+                  <span>Admin Overview &amp; Jobs</span>
                 </button>
 
                 <button
@@ -316,14 +265,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                   <Users className="w-4 h-4 shrink-0" />
                   <span>Manage Users</span>
-                </button>
-
-                <button
-                  onClick={() => handleTabClick('admin-dashboard')}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-gray-800/70 transition-all"
-                >
-                  <Briefcase className="w-4 h-4 shrink-0" />
-                  <span>Manage Jobs</span>
                 </button>
 
                 <button
@@ -352,7 +293,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <Settings className="w-4 h-4 shrink-0" />
-                  <span>Settings</span>
+                  <span>Account</span>
                 </button>
               </>
             )}
